@@ -6,15 +6,28 @@ import { logActivity, notify } from '../src/activity.js';
 const router = Router();
 
 // GET /api/allocations?asset_id=&employee_id=&status=
+// Employees can only see their own; Dept Heads scoped to their department.
 router.get('/', requireAuth, async (req, res) => {
+  const { role, id: userId, department_id } = req.user;
   const { asset_id, employee_id, status } = req.query;
+
   let query = supabase
     .from('allocations')
     .select('*, asset:asset_id(id,asset_tag,name), employee:employee_id(id,name), department:department_id(id,name)')
     .order('created_at', { ascending: false });
+
+  // Enforce data scope server-side
+  if (role === 'Employee') {
+    query = query.eq('employee_id', userId);
+  } else if (role === 'Department Head') {
+    query = query.eq('department_id', department_id);
+  }
+
   if (asset_id) query = query.eq('asset_id', asset_id);
-  if (employee_id) query = query.eq('employee_id', employee_id);
+  // Employees cannot override their own scope by passing a different employee_id
+  if (employee_id && role !== 'Employee') query = query.eq('employee_id', employee_id);
   if (status) query = query.eq('status', status);
+
   const { data, error } = await query;
   if (error) return res.status(400).json({ error: error.message });
   res.json({ allocations: data });

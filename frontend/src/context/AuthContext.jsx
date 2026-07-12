@@ -8,10 +8,16 @@ export function AuthProvider({ children }) {
   const [employee, setEmployee] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  async function loadProfile() {
+  async function loadProfile(session) {
     try {
-      const { data } = await supabase.auth.getSession();
-      if (!data?.session) {
+      // Use the session passed in from onAuthStateChange when available,
+      // otherwise fall back to getSession() for the initial mount.
+      let activeSession = session;
+      if (!activeSession) {
+        const { data } = await supabase.auth.getSession();
+        activeSession = data?.session;
+      }
+      if (!activeSession?.access_token) {
         setEmployee(null);
         return;
       }
@@ -25,19 +31,22 @@ export function AuthProvider({ children }) {
   }
 
   useEffect(() => {
-    loadProfile();
-    const { data: sub } = supabase.auth.onAuthStateChange(() => loadProfile());
+    // onAuthStateChange fires synchronously with the current session on mount,
+    // so we let it drive the initial load instead of calling loadProfile() twice.
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+      loadProfile(session);
+    });
     return () => sub.subscription.unsubscribe();
   }, []);
 
   async function login(email, password) {
-    const { session, employee } = await api.post('/auth/login', { email, password });
+    const { session } = await api.post('/auth/login', { email, password }, { auth: false });
     await supabase.auth.setSession({ access_token: session.access_token, refresh_token: session.refresh_token });
-    setEmployee(employee);
+    // setSession triggers onAuthStateChange → loadProfile automatically
   }
 
   async function signup(payload) {
-    await api.post('/auth/signup', payload);
+    await api.post('/auth/signup', payload, { auth: false });
     await login(payload.email, payload.password);
   }
 
@@ -47,7 +56,7 @@ export function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ employee, loading, login, signup, logout, refresh: loadProfile }}>
+    <AuthContext.Provider value={{ employee, loading, login, signup, logout, refresh: () => loadProfile() }}>
       {children}
     </AuthContext.Provider>
   );

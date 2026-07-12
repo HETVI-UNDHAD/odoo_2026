@@ -8,7 +8,8 @@ async function request(path, { method = 'GET', body, auth = true } = {}) {
   if (auth) {
     const { data } = await supabase.auth.getSession();
     const token = data?.session?.access_token;
-    if (token) headers.Authorization = `Bearer ${token}`;
+    if (!token) throw new Error('Not authenticated');
+    headers.Authorization = `Bearer ${token}`;
   }
 
   const res = await fetch(`${BASE_URL}${path}`, {
@@ -28,9 +29,9 @@ async function request(path, { method = 'GET', body, auth = true } = {}) {
 }
 
 export const api = {
-  get: (path) => request(path),
-  post: (path, body) => request(path, { method: 'POST', body }),
-  put: (path, body) => request(path, { method: 'PUT', body }),
-  patch: (path, body) => request(path, { method: 'PATCH', body }),
-  del: (path) => request(path, { method: 'DELETE' })
+  get:   (path, opts)       => request(path, { ...opts }),
+  post:  (path, body, opts) => request(path, { method: 'POST',   body, ...opts }),
+  put:   (path, body, opts) => request(path, { method: 'PUT',    body, ...opts }),
+  patch: (path, body, opts) => request(path, { method: 'PATCH',  body, ...opts }),
+  del:   (path, opts)       => request(path, { method: 'DELETE', ...opts }),
 };

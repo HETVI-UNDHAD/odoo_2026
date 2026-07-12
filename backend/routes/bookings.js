@@ -80,6 +80,11 @@ router.post('/', requireAuth, async (req, res) => {
 });
 
 router.patch('/:id/cancel', requireAuth, async (req, res) => {
+  const { data: existing, error: findErr } = await supabase.from('bookings').select('*').eq('id', req.params.id).single();
+  if (findErr || !existing) return res.status(404).json({ error: 'Booking not found' });
+  const canCancel = ['Admin', 'Asset Manager'].includes(req.user.role) || existing.booked_by === req.user.id;
+  if (!canCancel) return res.status(403).json({ error: 'You can only cancel your own bookings' });
+
   const { data, error } = await supabase
     .from('bookings')
     .update({ status: 'Cancelled' })
@@ -95,7 +100,10 @@ router.patch('/:id/cancel', requireAuth, async (req, res) => {
 router.patch('/:id/reschedule', requireAuth, async (req, res) => {
   const { start_time, end_time } = req.body;
   const { data: existing, error: findErr } = await supabase.from('bookings').select('*').eq('id', req.params.id).single();
-  if (findErr) return res.status(404).json({ error: 'Booking not found' });
+  if (findErr || !existing) return res.status(404).json({ error: 'Booking not found' });
+  if (existing.booked_by !== req.user.id && !['Admin', 'Asset Manager'].includes(req.user.role)) {
+    return res.status(403).json({ error: 'You can only reschedule your own bookings' });
+  }
 
   const { data: overlaps } = await supabase
     .from('bookings')

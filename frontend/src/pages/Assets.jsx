@@ -28,17 +28,17 @@ export default function Assets() {
 
   async function load() {
     if (isEmployee) {
-      // Employee: only assets currently allocated to them
-      const d = await api.get(`/allocations?employee_id=${employee.id}&status=Active`);
+      // Employees: only their own allocated assets via /allocations
+      const d = await api.get(`/allocations?status=Active`);
       setAssets((d.allocations || []).map((a) => ({ ...a.asset, _allocation: a })));
     } else {
       let q = '/assets';
       const params = [];
       if (search) params.push(`search=${encodeURIComponent(search)}`);
-      if (isDeptHead && employee?.department_id) params.push(`department_id=${employee.department_id}`);
+      // Dept Head scoping is enforced server-side; no need to pass department_id
       if (params.length) q += '?' + params.join('&');
       const d = await api.get(q);
-      setAssets(d.assets);
+      setAssets(d.assets || []);
     }
   }
 
@@ -113,7 +113,7 @@ export default function Assets() {
           onCreated={() => { setShowForm(false); load(); }}
         />
       )}
-      {selected && <AssetDetailModal asset={selected} onClose={() => setSelected(null)} />}
+      {selected && <AssetDetailModal asset={selected} canEdit={canRegister} onClose={() => setSelected(null)} />}
     </div>
   );
 }
@@ -178,7 +178,7 @@ function RegisterAssetModal({ categories, departments, onClose, onCreated }) {
   );
 }
 
-function AssetDetailModal({ asset, onClose }) {
+function AssetDetailModal({ asset, canEdit, onClose }) {
   const [detail, setDetail] = useState(null);
   useEffect(() => { api.get(`/assets/${asset.id}`).then(setDetail); }, [asset.id]);
 
@@ -186,6 +186,9 @@ function AssetDetailModal({ asset, onClose }) {
     <Modal onClose={onClose} title={`${asset.asset_tag} — ${asset.name}`}>
       {!detail ? <div className="text-sm text-slate-500">Loading…</div> : (
         <div className="space-y-4 text-sm">
+          {!canEdit && (
+            <div className="text-xs text-slate-400 bg-slate-50 border border-border rounded px-2 py-1">Read-only view</div>
+          )}
           <div className="grid grid-cols-2 gap-2">
             <div><span className="text-slate-500">Status:</span> {detail.asset.status}</div>
             <div><span className="text-slate-500">Location:</span> {detail.asset.location || '—'}</div>

@@ -6,16 +6,32 @@ import { logActivity } from '../src/activity.js';
 const router = Router();
 
 // GET /api/assets?search=&category_id=&status=&department_id=&location=
+// Scope: Admin/Asset Manager = all assets; Dept Head = their dept only; Employee = their allocations only (use /allocations instead)
 router.get('/', requireAuth, async (req, res) => {
+  const { role, department_id: userDeptId } = req.user;
   const { search, category_id, status, department_id, location } = req.query;
+
+  // Employees should use /allocations — block direct asset browsing
+  if (role === 'Employee') {
+    return res.status(403).json({ error: 'Employees cannot browse the full asset list' });
+  }
+
   let query = supabase
     .from('assets')
     .select('*, category:category_id(id,name), department:department_id(id,name)')
     .order('created_at', { ascending: false });
 
+  // Department Head: always scope to their department, ignore any dept param from client
+  if (role === 'Department Head') {
+    if (!userDeptId) return res.status(400).json({ error: 'No department assigned to your account' });
+    query = query.eq('department_id', userDeptId);
+  } else {
+    // Admin / Asset Manager: allow optional dept filter from query param
+    if (department_id) query = query.eq('department_id', department_id);
+  }
+
   if (category_id) query = query.eq('category_id', category_id);
   if (status) query = query.eq('status', status);
-  if (department_id) query = query.eq('department_id', department_id);
   if (location) query = query.ilike('location', `%${location}%`);
   if (search) {
     query = query.or(
