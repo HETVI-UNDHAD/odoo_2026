@@ -1,0 +1,14 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body { font-family: ui-sans-serif, system-ui, -apple-system, sans-serif; background-color: #f1f5f9; color: #0f172a; }
+
+.card { @apply bg-panel border border-border rounded-xl p-4 shadow-sm; }
+.btn { @apply px-3 py-1.5 rounded-lg text-sm font-medium transition-colors; }
+.btn-primary { @apply btn bg-accent text-white hover:bg-green-700; }
+.btn-outline { @apply btn border border-border text-slate-700 hover:bg-slate-100; }
+.btn-danger { @apply btn bg-red-100 text-red-600 hover:bg-red-200; }
+.input { @apply w-full bg-white border border-border rounded-lg px-3 py-2 text-sm outline-none focus:border-accent text-slate-800; }
+.label { @apply text-xs text-slate-500 mb-1 block; }
+.badge { @apply text-xs px-2 py-0.5 rounded-full border; }
