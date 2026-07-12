@@ -182,9 +182,30 @@ router.patch('/:id/return-request', requireAuth, async (req, res) => {
   res.json({ allocation: data });
 });
 
-// PATCH /api/allocations/:id/return - mark returned, capture condition notes
+// PATCH /api/allocations/:id/transfer-reject (Asset Manager / Department Head)
+// Rejects transfer — asset stays with current holder, status reverts to Active.
+router.patch('/:id/transfer-reject', requireAuth, requireRole('Admin', 'Asset Manager', 'Department Head'), async (req, res) => {
+  const { reason } = req.body;
+  const { data, error } = await supabase
+    .from('allocations')
+    .update({
+      status: 'Active',
+      transfer_requested_to: null,
+      transfer_reason: null,
+      transfer_requested_at: null
+    })
+    .eq('id', req.params.id)
+    .eq('status', 'Transfer Requested')
+    .select()
+    .single();
+  if (error || !data) return res.status(404).json({ error: 'No pending transfer request found' });
+  await logActivity({ actorId: req.user.id, action: `Rejected transfer request${reason ? ': ' + reason : ''}`, entityType: 'allocation', entityId: data.id });
+  res.json({ allocation: data });
+});
+
+// PATCH /api/allocations/:id/return - mark returned, capture condition + condition_grade
 router.patch('/:id/return', requireAuth, requireRole('Admin', 'Asset Manager'), async (req, res) => {
-  const { condition_notes } = req.body;
+  const { condition_notes, condition_grade } = req.body;
   const { data: alloc, error } = await supabase
     .from('allocations')
     .update({
@@ -198,8 +219,16 @@ router.patch('/:id/return', requireAuth, requireRole('Admin', 'Asset Manager'), 
     .single();
   if (error) return res.status(400).json({ error: error.message });
 
-  await supabase.from('assets').update({ status: 'Available' }).eq('id', alloc.asset_id);
-  await logActivity({ actorId: req.user.id, action: 'Marked asset returned', entityType: 'allocation', entityId: alloc.id });
+  // Update asset condition if a grade was provided on check-in
+  const assetUpdate = { status: 'Available' };
+  if (condition_grade) assetUpdate.condition = condition_grade;
+  await supabase.from('assets').update(assetUpdate).eq('id', alloc.asset_id);
+  await logActivity({
+    actorId: req.user.id,
+    action: `Marked asset returned${condition_grade ? ' — condition: ' + condition_grade : ''}`,
+    entityType: 'allocation',
+    entityId: alloc.id
+  });
 
   res.json({ allocation: alloc });
 });

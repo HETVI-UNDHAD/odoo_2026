@@ -145,6 +145,7 @@ function ManagerAllocationView({ employee, isDeptHead, canReturn }) {
   const [transferTo, setTransferTo] = useState('');
   const [transferReason, setTransferReason] = useState('');
   const [returnRequests, setReturnRequests] = useState([]);
+  const [transferRequests, setTransferRequests] = useState([]);
 
   // Dept Head: assets and employees are already server-scoped, no client filter needed
   const assets = allAssets;
@@ -158,11 +159,17 @@ function ManagerAllocationView({ employee, isDeptHead, canReturn }) {
     setReturnRequests(d.allocations || []);
   }
 
+  async function loadTransferRequests() {
+    const d = await api.get('/allocations?status=Transfer Requested');
+    setTransferRequests(d.allocations || []);
+  }
+
   useEffect(() => {
     // Dept Head: /assets is server-scoped to their dept; Admin/AM gets all
     api.get('/assets').then((d) => setAllAssets(d.assets || [])).catch(() => {});
     api.get('/organization/employees').then((d) => setAllEmployees(d.employees || []));
     loadReturnRequests();
+    loadTransferRequests();
   }, []);
 
   useEffect(() => {
@@ -204,8 +211,26 @@ function ManagerAllocationView({ employee, isDeptHead, canReturn }) {
   async function approveReturn(allocId) {
     await api.patch(`/allocations/${allocId}/return`, { condition_notes: '' });
     loadReturnRequests();
+    loadTransferRequests();
     if (assetId) api.get(`/allocations?asset_id=${assetId}`).then((d) => setHistory(d.allocations || []));
     api.get('/assets').then((d) => setAllAssets(d.assets || []));
+  }
+
+  async function approveTransfer(allocId) {
+    try {
+      await api.patch(`/allocations/${allocId}/transfer-approve`);
+      loadTransferRequests();
+      api.get('/assets').then((d) => setAllAssets(d.assets || []));
+    } catch (err) { alert(err.message); }
+  }
+
+  async function rejectTransfer(allocId) {
+    const reason = prompt('Reason for rejection (optional):');
+    if (reason === null) return;
+    try {
+      await api.patch(`/allocations/${allocId}/transfer-reject`, { reason });
+      loadTransferRequests();
+    } catch (err) { alert(err.message); }
   }
 
   const selectedAsset = allAssets.find((a) => a.id === assetId);
@@ -213,6 +238,28 @@ function ManagerAllocationView({ employee, isDeptHead, canReturn }) {
   return (
     <div className="space-y-4">
       <h1 className="text-xl font-semibold">Asset Allocation &amp; Transfer</h1>
+
+      {/* Transfer request queue */}
+      {transferRequests.length > 0 && (
+        <div className="card space-y-2">
+          <h3 className="font-medium text-sm">Pending Transfer Requests</h3>
+          {transferRequests.map((r) => (
+            <div key={r.id} className="flex justify-between items-center text-sm border-b border-border pb-2 last:border-0">
+              <div>
+                <span className="font-medium">{r.asset?.asset_tag} — {r.asset?.name}</span>
+                <span className="text-slate-500 ml-2">held by {r.employee?.name || '—'}</span>
+                {r.transfer_reason && (
+                  <span className="text-slate-400 ml-2 text-xs">"{r.transfer_reason}"</span>
+                )}
+              </div>
+              <div className="flex gap-2 shrink-0">
+                <button className="btn-primary text-xs" onClick={() => approveTransfer(r.id)}>Approve</button>
+                <button className="btn-outline text-xs" onClick={() => rejectTransfer(r.id)}>Reject</button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
 
       {canReturn && returnRequests.length > 0 && (
         <div className="card space-y-2">
@@ -301,15 +348,39 @@ function ManagerAllocationView({ employee, isDeptHead, canReturn }) {
 
 function ReturnAsset({ allocation, onDone }) {
   const [notes, setNotes] = useState('');
+  const [grade, setGrade] = useState('Good');
+  const [busy, setBusy] = useState(false);
+
   async function submit() {
-    await api.patch(`/allocations/${allocation.id}/return`, { condition_notes: notes });
-    setNotes(''); onDone();
+    setBusy(true);
+    try {
+      await api.patch(`/allocations/${allocation.id}/return`, {
+        condition_notes: notes,
+        condition_grade: grade,
+      });
+      onDone();
+    } catch (err) { alert(err.message); }
+    finally { setBusy(false); }
   }
+
   return (
     <div className="mt-4 pt-3 border-t border-border space-y-2">
-      <label className="label">Mark returned — condition notes</label>
-      <textarea className="input" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
-      <button className="btn-outline" onClick={submit}>Mark Returned</button>
+      <h4 className="text-sm font-medium">Mark Returned — Check-in</h4>
+      <div className="grid grid-cols-2 gap-2">
+        <div>
+          <label className="label">Condition on return</label>
+          <select className="input" value={grade} onChange={(e) => setGrade(e.target.value)}>
+            {['New', 'Good', 'Fair', 'Poor', 'Damaged'].map((c) => <option key={c}>{c}</option>)}
+          </select>
+        </div>
+        <div>
+          <label className="label">Notes (optional)</label>
+          <input className="input" value={notes} onChange={(e) => setNotes(e.target.value)} />
+        </div>
+      </div>
+      <button className="btn-outline" disabled={busy} onClick={submit}>
+        {busy ? 'Processing…' : 'Confirm Return'}
+      </button>
     </div>
   );
 }

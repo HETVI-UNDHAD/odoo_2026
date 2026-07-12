@@ -37,8 +37,20 @@ export default function Maintenance() {
   }, []);
 
   async function advance(req, action, payload = {}) {
-    await api.patch(`/maintenance/${req.id}/${action}`, payload);
-    load();
+    if (action === 'reject') {
+      const reason = prompt('Reason for rejection:');
+      if (reason === null) return;
+      payload = { reason };
+    }
+    if (action === 'resolve') {
+      const notes = prompt('Resolution notes (what was done):');
+      if (notes === null) return;
+      payload = { resolution_notes: notes };
+    }
+    try {
+      await api.patch(`/maintenance/${req.id}/${action}`, payload);
+      load();
+    } catch (err) { alert(err.message); }
   }
 
   // Employees only see their own requests
@@ -95,7 +107,7 @@ export default function Maintenance() {
                       {canManage && col === 'Pending' && (
                         <div className="flex gap-1 pt-1">
                           <button className="btn-primary py-0.5 px-2 text-xs" onClick={() => advance(r, 'approve')}>Approve</button>
-                          <button className="btn-outline py-0.5 px-2 text-xs" onClick={() => advance(r, 'reject', { reason: 'Not eligible' })}>Reject</button>
+                          <button className="btn-outline py-0.5 px-2 text-xs" onClick={() => advance(r, 'reject')}>Reject</button>
                         </div>
                       )}
                       {canManage && col === 'Approved' && (
@@ -105,7 +117,7 @@ export default function Maintenance() {
                         <button className="btn-outline py-0.5 px-2 text-xs" onClick={() => advance(r, 'start-progress')}>Start Progress</button>
                       )}
                       {canManage && col === 'In Progress' && (
-                        <button className="btn-primary py-0.5 px-2 text-xs" onClick={() => advance(r, 'resolve', { resolution_notes: 'Repaired' })}>Mark Resolved</button>
+                        <button className="btn-primary py-0.5 px-2 text-xs" onClick={() => advance(r, 'resolve')}>Mark Resolved</button>
                       )}
                     </div>
                   ))}

@@ -119,7 +119,9 @@ router.patch('/:id/start-progress', requireAuth, requireRole('Admin', 'Asset Man
   res.json({ request: data });
 });
 
-// PATCH /api/maintenance/:id/resolve - flips asset back to Available
+// PATCH /api/maintenance/:id/resolve
+// Smart revert: if asset had an active allocation before maintenance, restore to Allocated.
+// Otherwise restore to Available.
 router.patch('/:id/resolve', requireAuth, requireRole('Admin', 'Asset Manager'), async (req, res) => {
   const { resolution_notes } = req.body;
   const { data: reqRow, error } = await supabase
@@ -130,8 +132,17 @@ router.patch('/:id/resolve', requireAuth, requireRole('Admin', 'Asset Manager'),
     .single();
   if (error) return res.status(400).json({ error: error.message });
 
-  await supabase.from('assets').update({ status: 'Available' }).eq('id', reqRow.asset_id);
-  await logActivity({ actorId: req.user.id, action: 'Resolved maintenance request', entityType: 'maintenance_request', entityId: reqRow.id });
+  // Check if asset was allocated to someone before maintenance started
+  const { data: priorAlloc } = await supabase
+    .from('allocations')
+    .select('id, employee_id')
+    .eq('asset_id', reqRow.asset_id)
+    .eq('status', 'Active')
+    .maybeSingle();
+
+  const revertStatus = priorAlloc ? 'Allocated' : 'Available';
+  await supabase.from('assets').update({ status: revertStatus }).eq('id', reqRow.asset_id);
+  await logActivity({ actorId: req.user.id, action: `Resolved maintenance — asset returned to ${revertStatus}`, entityType: 'maintenance_request', entityId: reqRow.id });
   await notify({ employeeId: reqRow.raised_by, type: 'Maintenance Resolved', message: 'Your reported asset issue was resolved', relatedEntityType: 'maintenance_request', relatedEntityId: reqRow.id });
 
   res.json({ request: reqRow });
