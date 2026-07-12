@@ -14,19 +14,23 @@ router.get('/summary', requireAuth, async (req, res) => {
 
   try {
     if (role === 'Admin') {
-      const [available, allocated, maintenance, lost, retired, departments, employees, pendingTransfers, overdueReturns, activeAudits] =
-        await Promise.all([
-          count(supabase.from('assets').eq('status', 'Available')),
-          count(supabase.from('assets').eq('status', 'Allocated')),
-          count(supabase.from('assets').eq('status', 'Under Maintenance')),
-          count(supabase.from('assets').eq('status', 'Lost')),
-          count(supabase.from('assets').eq('status', 'Retired')),
-          count(supabase.from('departments')),
-          count(supabase.from('employees').eq('status', 'Active')),
-          count(supabase.from('allocations').eq('status', 'Transfer Requested')),
-          count(supabase.from('allocations').eq('status', 'Active').lt('expected_return_date', today())),
-          count(supabase.from('audits').eq('status', 'Active')),
-        ]);
+      const nowIso = new Date().toISOString();
+      const [
+        departments, activeEmployees,
+        available, allocated, underMaintenance, activeBookings, openAudits,
+        overdueReturns, pendingTransfers, auditDiscrepancies
+      ] = await Promise.all([
+        count(supabase.from('departments').eq('status', 'Active')),
+        count(supabase.from('employees').eq('status', 'Active')),
+        count(supabase.from('assets').eq('status', 'Available')),
+        count(supabase.from('assets').eq('status', 'Allocated')),
+        count(supabase.from('assets').eq('status', 'Under Maintenance')),
+        count(supabase.from('bookings').eq('status', 'Ongoing')),
+        count(supabase.from('audit_cycles').eq('status', 'Open')),
+        count(supabase.from('allocations').eq('status', 'Active').lt('expected_return_date', today())),
+        count(supabase.from('allocations').eq('status', 'Transfer Requested')),
+        count(supabase.from('audit_items').in('verification_status', ['Missing', 'Damaged'])),
+      ]);
 
       const { data: activity } = await supabase
         .from('activity_logs')
@@ -47,16 +51,18 @@ router.get('/summary', requireAuth, async (req, res) => {
 
       return res.json({
         kpis: [
-          { key: 'available', label: 'Available', value: available, tone: 'accent' },
-          { key: 'allocated', label: 'Allocated', value: allocated },
-          { key: 'maintenance', label: 'Under Maintenance', value: maintenance, tone: 'warning' },
-          { key: 'lost', label: 'Lost', value: lost, tone: 'danger' },
-          { key: 'retired', label: 'Retired', value: retired },
-          { key: 'departments', label: 'Departments', value: departments },
-          { key: 'employees', label: 'Active Employees', value: employees },
-          { key: 'pending_transfers', label: 'Pending Transfers', value: pendingTransfers, tone: pendingTransfers > 0 ? 'warning' : 'default' },
-          { key: 'overdue_returns', label: 'Overdue Returns', value: overdueReturns, tone: overdueReturns > 0 ? 'danger' : 'default' },
-          { key: 'active_audits', label: 'Active Audits', value: activeAudits },
+          { key: 'departments',      label: 'Departments',        value: departments,      tone: 'accent',   link: '/organization' },
+          { key: 'employees',        label: 'Active Employees',   value: activeEmployees,  tone: 'default',  link: '/organization' },
+          { key: 'available',        label: 'Assets Available',   value: available,        tone: 'accent' },
+          { key: 'allocated',        label: 'Assets Allocated',   value: allocated },
+          { key: 'maintenance',      label: 'Under Maintenance',  value: underMaintenance, tone: underMaintenance > 0 ? 'warning' : 'default' },
+          { key: 'active_bookings',  label: 'Active Bookings',    value: activeBookings },
+          { key: 'open_audits',      label: 'Open Audit Cycles',  value: openAudits,       tone: openAudits > 0 ? 'warning' : 'default', link: '/audit' },
+        ],
+        attention: [
+          { key: 'overdue_returns',      label: 'Overdue Returns',            value: overdueReturns,      tone: overdueReturns > 0 ? 'danger' : 'default' },
+          { key: 'pending_transfers',    label: 'Pending Transfer Requests',  value: pendingTransfers,    tone: pendingTransfers > 0 ? 'warning' : 'default', link: '/allocation' },
+          { key: 'audit_discrepancies',  label: 'Audit Discrepancies Flagged',value: auditDiscrepancies,  tone: auditDiscrepancies > 0 ? 'danger' : 'default', link: '/audit' },
         ],
         recentActivity: activity || [],
         departmentAllocationSummary: deptSummary,

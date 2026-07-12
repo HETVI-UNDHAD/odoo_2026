@@ -8,10 +8,10 @@ import QuickActionButton from '../components/QuickActionButton';
 // ── Shared header ─────────────────────────────────────────────────────────────
 function DashboardHeader({ name, role }) {
   const BADGE = {
-    Admin:           'bg-purple-100 text-purple-700',
-    'Asset Manager': 'bg-blue-100 text-blue-700',
+    Admin:            'bg-purple-100 text-purple-700',
+    'Asset Manager':  'bg-blue-100 text-blue-700',
     'Department Head':'bg-teal-100 text-teal-700',
-    Employee:        'bg-slate-100 text-slate-600',
+    Employee:         'bg-slate-100 text-slate-600',
   };
   return (
     <div className="flex items-center gap-3">
@@ -21,16 +21,14 @@ function DashboardHeader({ name, role }) {
   );
 }
 
-// ── KPI grid ──────────────────────────────────────────────────────────────────
 function KpiGrid({ kpis }) {
   return (
-    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
       {kpis.map((k) => <KpiCard key={k.key} {...k} />)}
     </div>
   );
 }
 
-// ── Quick actions row ─────────────────────────────────────────────────────────
 function QuickActions({ actions }) {
   return (
     <div className="flex gap-3 flex-wrap">
@@ -39,13 +37,12 @@ function QuickActions({ actions }) {
   );
 }
 
-// ── Simple table widget ───────────────────────────────────────────────────────
-function SimpleTable({ title, rows, columns }) {
+function SimpleTable({ title, rows, columns, emptyText = 'Nothing to show.' }) {
   return (
     <div className="card">
       <h2 className="font-medium mb-3">{title}</h2>
       {rows.length === 0
-        ? <p className="text-sm text-slate-400">Nothing to show.</p>
+        ? <p className="text-sm text-slate-400">{emptyText}</p>
         : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
@@ -73,22 +70,36 @@ function SimpleTable({ title, rows, columns }) {
   );
 }
 
-// ── Role dashboards ───────────────────────────────────────────────────────────
-
+// ── ADMIN DASHBOARD ───────────────────────────────────────────────────────────
 function AdminDashboard({ data, navigate }) {
   const deptChart = Object.entries(data.departmentAllocationSummary || {});
   const maxVal = Math.max(...deptChart.map(([, v]) => v), 1);
 
   return (
     <>
-      <KpiGrid kpis={data.kpis} />
+      {/* Primary KPIs */}
+      <KpiGrid kpis={data.kpis || []} />
+
+      {/* Attention / Overdue section */}
+      {(data.attention || []).some((a) => a.value > 0) && (
+        <div className="card border-amber-200 bg-amber-50">
+          <h2 className="font-medium mb-3 text-amber-700">⚠ Needs Attention</h2>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {(data.attention || []).map((a) => (
+              <KpiCard key={a.key} {...a} />
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Quick Actions — oversight + setup only, no operational actions */}
       <QuickActions actions={[
-        { label: '+ Add Department',    to: '/organization', variant: 'primary' },
-        { label: '+ Add Asset Category',to: '/organization' },
-        { label: 'Promote Employee',    to: '/organization' },
-        { label: 'View Reports',        to: '/reports' },
+        { label: 'Create Audit Cycle',    to: '/audit',         variant: 'primary' },
+        { label: 'Manage Organization',   to: '/organization' },
+        { label: 'Promote Employee',      to: '/organization' },
       ]} />
 
+      {/* Department allocation bar chart */}
       {deptChart.length > 0 && (
         <div className="card">
           <h2 className="font-medium mb-4">Department Allocation Summary</h2>
@@ -106,14 +117,33 @@ function AdminDashboard({ data, navigate }) {
         </div>
       )}
 
+      {/* Org-wide activity feed */}
       <div className="card">
-        <h2 className="font-medium mb-3">Org-wide Activity</h2>
+        <div className="flex items-center justify-between mb-3">
+          <h2 className="font-medium">Recent Org-wide Activity</h2>
+          <button
+            className="text-xs text-accent hover:underline"
+            onClick={() => navigate('/notifications')}
+          >
+            View all →
+          </button>
+        </div>
         <ul className="space-y-2 text-sm text-slate-600">
-          {(data.recentActivity || []).length === 0 && <li className="text-slate-400">No recent activity.</li>}
+          {(data.recentActivity || []).length === 0 && (
+            <li className="text-slate-400">No recent activity yet.</li>
+          )}
           {(data.recentActivity || []).map((a) => (
-            <li key={a.id} className="flex justify-between border-b border-border/60 pb-1">
-              <span>{a.action}{a.actor ? ` — ${a.actor.name}` : ''}</span>
-              <span className="text-slate-400 text-xs">{new Date(a.created_at).toLocaleString()}</span>
+            <li key={a.id} className="flex justify-between border-b border-border/60 pb-1 last:border-0">
+              <span>
+                {a.actor
+                  ? <span className="font-medium text-slate-700">{a.actor.name}</span>
+                  : <span className="text-slate-400">System</span>
+                }
+                {' — '}{a.action}
+              </span>
+              <span className="text-slate-400 text-xs shrink-0 ml-4">
+                {new Date(a.created_at).toLocaleString()}
+              </span>
             </li>
           ))}
         </ul>
@@ -122,7 +152,8 @@ function AdminDashboard({ data, navigate }) {
   );
 }
 
-function AssetManagerDashboard({ data, navigate, reload }) {
+// ── ASSET MANAGER DASHBOARD ───────────────────────────────────────────────────
+function AssetManagerDashboard({ data, reload }) {
   const [acting, setActing] = useState(null);
 
   async function approveMaintenance(id) {
@@ -143,19 +174,20 @@ function AssetManagerDashboard({ data, navigate, reload }) {
 
   return (
     <>
-      <KpiGrid kpis={data.kpis} />
+      <KpiGrid kpis={data.kpis || []} />
       <QuickActions actions={[
-        { label: '+ Register Asset',          to: '/assets', variant: 'primary' },
-        { label: 'Allocate Asset',            to: '/allocation' },
-        { label: 'Review Maintenance',        to: '/maintenance' },
+        { label: '+ Register Asset',     to: '/assets',     variant: 'primary' },
+        { label: 'Allocate Asset',       to: '/allocation' },
+        { label: 'Review Maintenance',   to: '/maintenance' },
       ]} />
 
       <SimpleTable
         title="Overdue Returns"
         rows={data.needsAttention || []}
+        emptyText="No overdue returns."
         columns={[
-          { key: 'asset',    label: 'Asset',    render: (r) => r.asset?.name ?? '—' },
-          { key: 'employee', label: 'Held By',  render: (r) => r.employee?.name ?? '—' },
+          { key: 'asset',    label: 'Asset',   render: (r) => `${r.asset?.asset_tag} — ${r.asset?.name}` },
+          { key: 'employee', label: 'Held By', render: (r) => r.employee?.name ?? '—' },
           { key: 'expected_return_date', label: 'Due Date' },
         ]}
       />
@@ -169,11 +201,15 @@ function AssetManagerDashboard({ data, navigate, reload }) {
               {data.pendingMaintenanceList.map((r) => (
                 <li key={r.id} className="flex items-center justify-between border-b border-border/50 pb-2 text-sm">
                   <div>
-                    <span className="font-medium">{r.asset?.name ?? '—'}</span>
-                    <span className="text-slate-500 ml-2">— {r.issue_description}</span>
+                    <span className="font-medium">{r.asset?.asset_tag} — {r.asset?.name ?? '—'}</span>
+                    <span className="text-slate-500 ml-2">· {r.issue_description}</span>
                     <span className="text-slate-400 ml-2 text-xs">by {r.raised_by_employee?.name}</span>
+                    <span className={`ml-2 text-xs font-medium ${
+                      r.priority === 'Critical' ? 'text-red-500' :
+                      r.priority === 'High' ? 'text-orange-500' : 'text-slate-400'
+                    }`}>{r.priority}</span>
                   </div>
-                  <div className="flex gap-2">
+                  <div className="flex gap-2 shrink-0">
                     <button className="btn-primary text-xs py-1 px-2" disabled={acting === r.id} onClick={() => approveMaintenance(r.id)}>Approve</button>
                     <button className="btn-outline text-xs py-1 px-2" disabled={acting === r.id} onClick={() => rejectMaintenance(r.id)}>Reject</button>
                   </div>
@@ -187,7 +223,8 @@ function AssetManagerDashboard({ data, navigate, reload }) {
   );
 }
 
-function DeptHeadDashboard({ data, navigate, reload }) {
+// ── DEPARTMENT HEAD DASHBOARD ─────────────────────────────────────────────────
+function DeptHeadDashboard({ data, reload }) {
   const [acting, setActing] = useState(null);
 
   async function approveTransfer(id) {
@@ -201,40 +238,56 @@ function DeptHeadDashboard({ data, navigate, reload }) {
 
   return (
     <>
-      <KpiGrid kpis={data.kpis} />
+      <KpiGrid kpis={data.kpis || []} />
       <QuickActions actions={[
-        { label: 'Approve Pending Requests', to: '#', badge: pendingCount, variant: 'primary',
-          onClick: () => document.getElementById('dept-approvals')?.scrollIntoView({ behavior: 'smooth' }) },
-        { label: 'Book a Resource',          to: '/booking' },
-        { label: "My Department's Assets",   to: '/assets' },
+        {
+          label: 'Approve Pending Requests',
+          badge: pendingCount,
+          variant: 'primary',
+          onClick: () => document.getElementById('dept-approvals')?.scrollIntoView({ behavior: 'smooth' }),
+        },
+        { label: 'Book a Resource',        to: '/booking' },
+        { label: "My Department's Assets", to: '/assets' },
       ]} />
 
       <SimpleTable
         title="Assets Held by Department"
         rows={data.deptAssets || []}
+        emptyText="No assets currently allocated to your department."
         columns={[
-          { key: 'employee',              label: 'Held By',  render: (r) => r.employee?.name ?? '—' },
-          { key: 'asset',                 label: 'Asset',    render: (r) => r.asset?.name ?? '—' },
-          { key: 'asset_tag',             label: 'Tag',      render: (r) => r.asset?.asset_tag ?? '—' },
-          { key: 'created_at',            label: 'Since',    render: (r) => r.created_at?.slice(0, 10) },
-          { key: 'expected_return_date',  label: 'Expected Return' },
+          { key: 'employee',             label: 'Held By',        render: (r) => r.employee?.name ?? '—' },
+          { key: 'asset',                label: 'Asset',          render: (r) => `${r.asset?.asset_tag} — ${r.asset?.name}` },
+          { key: 'asset_condition',      label: 'Condition',      render: (r) => r.asset?.condition ?? '—' },
+          { key: 'created_at',           label: 'Since',          render: (r) => r.created_at?.slice(0, 10) },
+          { key: 'expected_return_date', label: 'Expected Return' },
         ]}
       />
 
       <div id="dept-approvals" className="card">
-        <h2 className="font-medium mb-3">Pending Approvals</h2>
-        {(data.pendingApprovals || []).length === 0
+        <h2 className="font-medium mb-3">
+          Pending Transfer Approvals
+          {pendingCount > 0 && (
+            <span className="ml-2 bg-amber-100 text-amber-700 text-xs font-medium px-2 py-0.5 rounded-full">{pendingCount}</span>
+          )}
+        </h2>
+        {pendingCount === 0
           ? <p className="text-sm text-slate-400">No pending approvals.</p>
           : (
             <ul className="space-y-3">
               {data.pendingApprovals.map((r) => (
                 <li key={r.id} className="flex items-center justify-between border-b border-border/50 pb-2 text-sm">
                   <div>
-                    <span className="font-medium">{r.asset?.name ?? '—'}</span>
+                    <span className="font-medium">{r.asset?.asset_tag} — {r.asset?.name ?? '—'}</span>
                     <span className="text-slate-500 ml-2">→ {r.employee?.name ?? '—'}</span>
-                    {r.transfer_reason && <span className="text-slate-400 ml-2 text-xs">"{r.transfer_reason}"</span>}
+                    {r.transfer_reason && (
+                      <span className="text-slate-400 ml-2 text-xs">"{r.transfer_reason}"</span>
+                    )}
                   </div>
-                  <button className="btn-primary text-xs py-1 px-2" disabled={acting === r.id} onClick={() => approveTransfer(r.id)}>
+                  <button
+                    className="btn-primary text-xs py-1 px-2 shrink-0"
+                    disabled={acting === r.id}
+                    onClick={() => approveTransfer(r.id)}
+                  >
                     Approve Transfer
                   </button>
                 </li>
@@ -247,7 +300,8 @@ function DeptHeadDashboard({ data, navigate, reload }) {
   );
 }
 
-function EmployeeDashboard({ data, navigate, reload }) {
+// ── EMPLOYEE DASHBOARD ────────────────────────────────────────────────────────
+function EmployeeDashboard({ data, reload }) {
   const [returning, setReturning] = useState(null);
 
   async function requestReturn(id) {
@@ -259,11 +313,11 @@ function EmployeeDashboard({ data, navigate, reload }) {
 
   return (
     <>
-      <KpiGrid kpis={data.kpis} />
+      <KpiGrid kpis={data.kpis || []} />
       <QuickActions actions={[
-        { label: 'Book a Resource',              to: '/booking', variant: 'primary' },
-        { label: 'Raise Maintenance Request',    to: '/maintenance' },
-        { label: 'Request Transfer / Return',    to: '/allocation' },
+        { label: 'Book a Resource',           to: '/booking',    variant: 'primary' },
+        { label: 'Raise Maintenance Request', to: '/maintenance' },
+        { label: 'Request Transfer / Return', to: '/allocation' },
       ]} />
 
       <div className="card">
@@ -275,17 +329,20 @@ function EmployeeDashboard({ data, navigate, reload }) {
               {data.myAssets.map((a) => (
                 <li key={a.id} className="flex items-center justify-between border-b border-border/50 pb-2 text-sm">
                   <div>
-                    <span className="font-medium">{a.asset?.name ?? '—'}</span>
-                    <span className="text-slate-400 ml-2 text-xs">{a.asset?.asset_tag}</span>
-                    {a.asset?.condition && <span className="ml-2 text-xs text-slate-500">· {a.asset.condition}</span>}
-                    {a.expected_return_date && <span className="ml-2 text-xs text-slate-400">Due {a.expected_return_date}</span>}
+                    <span className="font-medium">{a.asset?.asset_tag} — {a.asset?.name ?? '—'}</span>
+                    {a.asset?.condition && (
+                      <span className="ml-2 text-xs text-slate-500">· {a.asset.condition}</span>
+                    )}
+                    {a.expected_return_date && (
+                      <span className="ml-2 text-xs text-slate-400">Due {a.expected_return_date}</span>
+                    )}
                   </div>
                   <button
-                    className="btn-outline text-xs py-1 px-2"
+                    className="btn-outline text-xs py-1 px-2 shrink-0"
                     disabled={returning === a.id}
                     onClick={() => requestReturn(a.id)}
                   >
-                    Return
+                    {returning === a.id ? 'Requesting…' : 'Return'}
                   </button>
                 </li>
               ))}
@@ -301,9 +358,15 @@ function EmployeeDashboard({ data, navigate, reload }) {
           : (
             <ul className="space-y-2 text-sm">
               {data.myNotifications.map((n) => (
-                <li key={n.id} className={`border-b border-border/50 pb-1 ${!n.is_read ? 'font-medium text-slate-800' : 'text-slate-500'}`}>
+                <li
+                  key={n.id}
+                  className={`border-b border-border/50 pb-1 last:border-0 ${!n.is_read ? 'font-medium text-slate-800' : 'text-slate-500'}`}
+                >
+                  {!n.is_read && <span className="inline-block w-1.5 h-1.5 rounded-full bg-accent mr-2 mb-0.5" />}
                   {n.message}
-                  <span className="ml-2 text-xs text-slate-400">{new Date(n.created_at).toLocaleString()}</span>
+                  <span className="ml-2 text-xs text-slate-400 font-normal">
+                    {new Date(n.created_at).toLocaleString()}
+                  </span>
                 </li>
               ))}
             </ul>
@@ -328,7 +391,7 @@ export default function Dashboard() {
 
   useEffect(() => { load(); }, [load]);
 
-  if (!data && !error) return <div className="text-slate-400 text-sm">Loading dashboard…</div>;
+  if (!data && !error) return <div className="text-slate-400 text-sm p-4">Loading dashboard…</div>;
   if (error) return <div className="card border-red-200 bg-red-50 text-red-600 text-sm">{error}</div>;
 
   const role = employee?.role;
@@ -337,7 +400,6 @@ export default function Dashboard() {
   return (
     <div className="space-y-6">
       <DashboardHeader name={employee?.name} role={role} />
-
       {role === 'Admin'           && <AdminDashboard        {...props} />}
       {role === 'Asset Manager'   && <AssetManagerDashboard {...props} />}
       {role === 'Department Head' && <DeptHeadDashboard     {...props} />}
