@@ -3,13 +3,13 @@ import { useAuth } from '../context/AuthContext';
 
 // allowedRoles: undefined = all authenticated roles
 const NAV = [
-  { to: '/',             label: 'Dashboard' },
+  { to: '/',             label: 'Dashboard',            allowedRoles: ['Admin'] },
   { to: '/organization', label: 'Organization Setup',   allowedRoles: ['Admin'] },
   { to: '/assets',       label: 'Assets' },
-  { to: '/allocation',   label: 'Allocation & Transfer', allowedRoles: ['Admin', 'Asset Manager', 'Department Head'] },
-  { to: '/booking',      label: 'Resource Booking' },
+  { to: '/allocation',   label: 'Allocation & Transfer', employeeLabel: 'My Requests & Assets', allowedRoles: ['Asset Manager', 'Department Head', 'Employee'] },
+  { to: '/booking',      label: 'Resource Booking',      allowedRoles: ['Department Head', 'Employee'] },
   { to: '/maintenance',  label: 'Maintenance' },
-  { to: '/audit',        label: 'Audit',                allowedRoles: ['Admin', 'Asset Manager'] },
+  { to: '/audit',        label: 'Audit Cycle',          allowedRoles: ['Admin'] },
   { to: '/reports',      label: 'Reports',              allowedRoles: ['Admin', 'Asset Manager'] },
   { to: '/notifications',label: 'Notifications' },
 ];
@@ -35,7 +35,7 @@ export default function Layout({ children }) {
                 `block px-3 py-2 rounded-lg text-sm ${isActive ? 'bg-accentSoft text-accent font-medium' : 'text-slate-600 hover:bg-slate-100'}`
               }
             >
-              {n.label}
+          {n.employeeLabel && role === 'Employee' ? n.employeeLabel : n.label}
             </NavLink>
           ))}
         </nav>

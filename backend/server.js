@@ -11,6 +11,7 @@ import maintenanceRoutes from './routes/maintenance.js';
 import auditRoutes from './routes/audits.js';
 import notificationRoutes from './routes/notifications.js';
 import dashboardRoutes from './routes/dashboard.js';
+import assetRequestRoutes from './routes/asset_requests.js';
 
 dotenv.config();
 
@@ -29,6 +30,7 @@ app.use('/api/maintenance', maintenanceRoutes);
 app.use('/api/audits', auditRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/dashboard', dashboardRoutes);
+app.use('/api/asset-requests', assetRequestRoutes);
 
 app.use((req, res) => res.status(404).json({ error: 'Not found' }));
 app.use((err, req, res, next) => {

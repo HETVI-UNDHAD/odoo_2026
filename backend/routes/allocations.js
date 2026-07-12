@@ -13,14 +13,12 @@ router.get('/', requireAuth, async (req, res) => {
 
   let query = supabase
     .from('allocations')
-    .select('*, asset:asset_id(id,asset_tag,name), employee:employee_id(id,name), department:department_id(id,name)')
+    .select('*, asset:asset_id(id,asset_tag,name), employee:employee_id(id,name,department:department_id(id,name)), department:department_id(id,name)')
     .order('created_at', { ascending: false });
 
   // Enforce data scope server-side
-  if (role === 'Employee') {
+  if (role === 'Employee' || role === 'Department Head') {
     query = query.eq('employee_id', userId);
-  } else if (role === 'Department Head') {
-    query = query.eq('department_id', department_id);
   }
 
   if (asset_id) query = query.eq('asset_id', asset_id);

@@ -27,10 +27,10 @@ export default function App() {
       <Route path="/"             element={<Protected><Dashboard /></Protected>} />
       <Route path="/organization" element={<Protected roles={['Admin']}><OrganizationSetup /></Protected>} />
       <Route path="/assets"       element={<Protected><Assets /></Protected>} />
-      <Route path="/allocation"   element={<Protected roles={['Admin', 'Asset Manager', 'Department Head']}><Allocation /></Protected>} />
+      <Route path="/allocation"   element={<Protected><Allocation /></Protected>} />
       <Route path="/booking"      element={<Protected><Booking /></Protected>} />
       <Route path="/maintenance"  element={<Protected><Maintenance /></Protected>} />
-      <Route path="/audit"        element={<Protected roles={['Admin', 'Asset Manager']}><Audit /></Protected>} />
+      <Route path="/audit"        element={<Protected roles={['Admin']}><Audit /></Protected>} />
       <Route path="/reports"      element={<Protected roles={['Admin', 'Asset Manager']}><Reports /></Protected>} />
       <Route path="/notifications"element={<Protected><Notifications /></Protected>} />
       <Route path="*"             element={<Navigate to="/" replace />} />

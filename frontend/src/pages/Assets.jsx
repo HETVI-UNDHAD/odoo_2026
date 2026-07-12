@@ -110,6 +110,7 @@ export default function Assets() {
               <th className="pr-3">Condition</th>
               <th className="pr-3">Status</th>
               <th className="pr-3">Location</th>
+              {canRegister && <th className="pr-3">Bookable</th>}
               <th></th>
             </tr>
           </thead>
@@ -128,6 +129,20 @@ export default function Assets() {
                   <span className={`badge ${STATUS_COLORS[a.status] || ''}`}>{a.status}</span>
                 </td>
                 <td className="pr-3 text-slate-500">{a.location || '—'}</td>
+                {canRegister && (
+                  <td className="pr-3" onClick={(e) => e.stopPropagation()}>
+                    <button
+                      onClick={() => api.put(`/assets/${a.id}`, { ...a, is_bookable: !a.is_bookable, category_id: a.category_id || null, department_id: a.department_id || null }).then(load)}
+                      className={`text-xs px-2 py-0.5 rounded-full border font-medium transition-all ${
+                        a.is_bookable
+                          ? 'bg-blue-50 text-blue-600 border-blue-300'
+                          : 'bg-slate-50 text-slate-400 border-slate-200 hover:border-blue-300 hover:text-blue-500'
+                      }`}
+                    >
+                      {a.is_bookable ? '✓ Bookable' : 'Set Bookable'}
+                    </button>
+                  </td>
+                )}
                 <td className="text-accent text-xs">View →</td>
               </tr>
             ))}

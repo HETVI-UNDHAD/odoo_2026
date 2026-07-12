@@ -12,7 +12,6 @@ router.get('/bookable', requireAuth, async (req, res) => {
     .from('assets')
     .select('id, asset_tag, name, location, department:department_id(id,name)')
     .eq('is_bookable', true)
-    .eq('status', 'Available')
     .order('name');
   if (error) return res.status(400).json({ error: error.message });
   res.json({ assets: data });

@@ -4,6 +4,7 @@ import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import KpiCard from '../components/KpiCard';
 import QuickActionButton from '../components/QuickActionButton';
+import AdminDashboard from './AdminDashboard';
 
 // ── Shared header ─────────────────────────────────────────────────────────────
 function DashboardHeader({ name, role }) {
@@ -67,88 +68,6 @@ function SimpleTable({ title, rows, columns, emptyText = 'Nothing to show.' }) {
         )
       }
     </div>
-  );
-}
-
-// ── ADMIN DASHBOARD ───────────────────────────────────────────────────────────
-function AdminDashboard({ data, navigate }) {
-  const deptChart = Object.entries(data.departmentAllocationSummary || {});
-  const maxVal = Math.max(...deptChart.map(([, v]) => v), 1);
-
-  return (
-    <>
-      {/* Primary KPIs */}
-      <KpiGrid kpis={data.kpis || []} />
-
-      {/* Attention / Overdue section */}
-      {(data.attention || []).some((a) => a.value > 0) && (
-        <div className="card border-amber-200 bg-amber-50">
-          <h2 className="font-medium mb-3 text-amber-700">⚠ Needs Attention</h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {(data.attention || []).map((a) => (
-              <KpiCard key={a.key} {...a} />
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Quick Actions — oversight + setup only, no operational actions */}
-      <QuickActions actions={[
-        { label: 'Create Audit Cycle',    to: '/audit',         variant: 'primary' },
-        { label: 'Manage Organization',   to: '/organization' },
-        { label: 'Promote Employee',      to: '/organization' },
-      ]} />
-
-      {/* Department allocation bar chart */}
-      {deptChart.length > 0 && (
-        <div className="card">
-          <h2 className="font-medium mb-4">Department Allocation Summary</h2>
-          <div className="space-y-2">
-            {deptChart.map(([dept, val]) => (
-              <div key={dept} className="flex items-center gap-3 text-sm">
-                <span className="w-36 truncate text-slate-600">{dept}</span>
-                <div className="flex-1 bg-slate-100 rounded-full h-2">
-                  <div className="bg-accent h-2 rounded-full" style={{ width: `${(val / maxVal) * 100}%` }} />
-                </div>
-                <span className="w-6 text-right text-slate-500">{val}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Org-wide activity feed */}
-      <div className="card">
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="font-medium">Recent Org-wide Activity</h2>
-          <button
-            className="text-xs text-accent hover:underline"
-            onClick={() => navigate('/notifications')}
-          >
-            View all →
-          </button>
-        </div>
-        <ul className="space-y-2 text-sm text-slate-600">
-          {(data.recentActivity || []).length === 0 && (
-            <li className="text-slate-400">No recent activity yet.</li>
-          )}
-          {(data.recentActivity || []).map((a) => (
-            <li key={a.id} className="flex justify-between border-b border-border/60 pb-1 last:border-0">
-              <span>
-                {a.actor
-                  ? <span className="font-medium text-slate-700">{a.actor.name}</span>
-                  : <span className="text-slate-400">System</span>
-                }
-                {' — '}{a.action}
-              </span>
-              <span className="text-slate-400 text-xs shrink-0 ml-4">
-                {new Date(a.created_at).toLocaleString()}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </>
   );
 }
 
@@ -381,26 +300,29 @@ function EmployeeDashboard({ data, reload }) {
 export default function Dashboard() {
   const { employee } = useAuth();
   const navigate = useNavigate();
+  const role = employee?.role;
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
 
   const load = useCallback(() => {
+    if (role === 'Admin') return; // Admin uses fully static dashboard
     setError(null);
     api.get('/dashboard/summary').then(setData).catch((e) => setError(e.message));
-  }, []);
+  }, [role]);
 
   useEffect(() => { load(); }, [load]);
+
+  // Admin renders immediately — no API needed
+  if (role === 'Admin') return <AdminDashboard employee={employee} />;
 
   if (!data && !error) return <div className="text-slate-400 text-sm p-4">Loading dashboard…</div>;
   if (error) return <div className="card border-red-200 bg-red-50 text-red-600 text-sm">{error}</div>;
 
-  const role = employee?.role;
   const props = { data, navigate, reload: load };
 
   return (
     <div className="space-y-6">
       <DashboardHeader name={employee?.name} role={role} />
-      {role === 'Admin'           && <AdminDashboard        {...props} />}
       {role === 'Asset Manager'   && <AssetManagerDashboard {...props} />}
       {role === 'Department Head' && <DeptHeadDashboard     {...props} />}
       {role === 'Employee'        && <EmployeeDashboard     {...props} />}
