@@ -34,7 +34,7 @@ const TIMELINE = [
   { id: 2, icon: '🔧', actor: 'Tom Nguyen',     action: 'raised maintenance request for AF-0023',  time: '18 min ago', color: 'bg-amber-100 text-amber-700'  },
   { id: 3, icon: '🔄', actor: 'James Okafor',   action: 'requested transfer of AF-0011',           time: '1 hr ago',   color: 'bg-blue-100 text-blue-700'    },
   { id: 4, icon: '✅', actor: 'Admin',           action: 'closed Q2 Audit — Engineering Dept',     time: '3 hr ago',   color: 'bg-purple-100 text-purple-700' },
-  { id: 5, icon: '📦', actor: 'Riya Sharma',    action: 'returned AF-0019 — Logitech Headset',    time: '5 hr ago',   color: 'bg-slate-100 text-slate-600'  },
+  { id: 5, icon: '📦', actor: 'Riya Sharma',    action: 'returned AF-0019 — Logitech Headset',    time: '5 hr ago',   color: 'bg-green-50 text-green-700'   },
   { id: 6, icon: '➕', actor: 'Admin',           action: 'registered 3 new assets (AF-0058–060)',  time: 'Yesterday',  color: 'bg-green-100 text-green-700'  },
 ];
 
@@ -45,12 +45,12 @@ const OVERDUE = [
 ];
 
 const KPI = [
-  { label: 'Total Assets',      value: 84,  sub: '+3 this month',  icon: '📦', bg: 'from-green-500 to-emerald-600'  },
-  { label: 'Active Allocations',value: 42,  sub: '50% utilisation', icon: '🔗', bg: 'from-blue-500 to-blue-600'      },
-  { label: 'Open Maintenance',  value: 9,   sub: '2 critical',      icon: '🔧', bg: 'from-amber-500 to-orange-500'   },
-  { label: 'Pending Requests',  value: 7,   sub: 'Awaiting review', icon: '📋', bg: 'from-violet-500 to-purple-600'  },
-  { label: 'Upcoming Returns',  value: 5,   sub: 'Next 10 days',    icon: '📅', bg: 'from-teal-500 to-cyan-600'      },
-  { label: 'Overdue Returns',   value: 3,   sub: 'Action needed',   icon: '⚠️', bg: 'from-red-500 to-rose-600'       },
+  { label: 'Total Assets',      value: 84,  sub: '+3 this month',  icon: '📦', accent: '#16A34A', soft: '#F0FDF4', border: '#BBF7D0' },
+  { label: 'Active Allocations',value: 42,  sub: '50% utilisation', icon: '🔗', accent: '#2563EB', soft: '#EFF6FF', border: '#BFDBFE' },
+  { label: 'Open Maintenance',  value: 9,   sub: '2 critical',      icon: '🔧', accent: '#D97706', soft: '#FFFBEB', border: '#FDE68A' },
+  { label: 'Pending Requests',  value: 7,   sub: 'Awaiting review', icon: '📋', accent: '#7C3AED', soft: '#FAF5FF', border: '#DDD6FE' },
+  { label: 'Upcoming Returns',  value: 5,   sub: 'Next 10 days',    icon: '📅', accent: '#0891B2', soft: '#ECFEFF', border: '#A5F3FC' },
+  { label: 'Overdue Returns',   value: 3,   sub: 'Action needed',   icon: '⚠️', accent: '#DC2626', soft: '#FEF2F2', border: '#FECACA' },
 ];
 
 // ── Calendar widget ───────────────────────────────────────────────────────────
@@ -62,8 +62,8 @@ function CalendarWidget() {
 
   return (
     <div className="space-y-3">
-      <div className="text-xs font-semibold text-slate-400 uppercase tracking-widest">July 2025</div>
-      <div className="grid grid-cols-7 gap-1 text-center text-xs text-slate-400 font-medium">
+      <div className="text-xs font-semibold text-textSecondary uppercase tracking-widest">July 2025</div>
+      <div className="grid grid-cols-7 gap-1 text-center text-xs text-textSecondary font-medium">
         {['S','M','T','W','T','F','S'].map((d, i) => <div key={i}>{d}</div>)}
       </div>
       {/* offset: July 1 = Tuesday = index 2 */}
@@ -84,21 +84,21 @@ function CalendarWidget() {
                 w-7 h-7 mx-auto flex items-center justify-center rounded-full text-xs font-medium cursor-default transition-all
                 ${isToday  ? 'bg-accent text-white shadow-md'                          : ''}
                 ${isReturn && !isToday ? 'bg-blue-100 text-blue-700 ring-1 ring-blue-300' : ''}
-                ${!isToday && !isReturn ? 'text-slate-600 hover:bg-slate-100'           : ''}
+                ${!isToday && !isReturn ? 'text-textPrimary hover:bg-green-50'           : ''}
               `}>
                 {d}
               </div>
               {isReturn && hovered === d && ret && (
-                <div className="absolute z-20 bottom-8 left-1/2 -translate-x-1/2 w-44 bg-slate-800 text-white text-xs rounded-lg p-2 shadow-xl pointer-events-none">
+                <div className="absolute z-20 bottom-8 left-1/2 -translate-x-1/2 w-44 bg-white border border-border text-textPrimary text-xs rounded-lg p-2 shadow-xl pointer-events-none">
                   <div className="font-semibold">{ret.asset}</div>
-                  <div className="text-slate-300">{ret.employee} · {ret.dept}</div>
+                  <div className="text-textSecondary">{ret.employee} · {ret.dept}</div>
                 </div>
               )}
             </div>
           );
         })}
       </div>
-      <div className="flex items-center gap-3 text-xs text-slate-500 pt-1">
+      <div className="flex items-center gap-3 text-xs text-textSecondary pt-1">
         <span className="flex items-center gap-1"><span className="w-3 h-3 rounded-full bg-accent inline-block" /> Today</span>
         <span className="flex items-center gap-1"><span className="w-3 h-3 rounded-full bg-blue-100 ring-1 ring-blue-300 inline-block" /> Return due</span>
       </div>
@@ -127,22 +127,22 @@ function DonutChart() {
             </Pie>
             <Tooltip
               formatter={(v, n) => [`${v} assets`, n]}
-              contentStyle={{ borderRadius: 8, border: 'none', boxShadow: '0 4px 12px rgba(0,0,0,.1)', fontSize: 12 }}
+              contentStyle={{ borderRadius: 8, border: '1px solid #E5E7EB', background: '#fff', boxShadow: '0 4px 12px rgba(22,163,74,0.08)', fontSize: 12 }}
             />
           </PieChart>
         </ResponsiveContainer>
         {/* centre label */}
         <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-          <span className="text-2xl font-bold text-slate-800">{total}</span>
-          <span className="text-xs text-slate-400">Total</span>
+          <span className="text-2xl font-bold text-textPrimary">{total}</span>
+          <span className="text-xs text-textSecondary">Total</span>
         </div>
       </div>
       <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 w-full mt-2">
         {ASSET_STATUS.map((s) => (
-          <div key={s.name} className="flex items-center gap-2 text-xs text-slate-600">
+          <div key={s.name} className="flex items-center gap-2 text-xs text-textSecondary">
             <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: s.color }} />
             <span>{s.name}</span>
-            <span className="ml-auto font-semibold text-slate-800">{s.value}</span>
+            <span className="ml-auto font-semibold text-textPrimary">{s.value}</span>
           </div>
         ))}
       </div>
@@ -155,11 +155,11 @@ function MaintenanceLineChart() {
   return (
     <ResponsiveContainer width="100%" height={200}>
       <LineChart data={MAINTENANCE_TREND} margin={{ top: 5, right: 10, left: -20, bottom: 0 }}>
-        <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-        <XAxis dataKey="month" tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} />
-        <YAxis tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} />
+        <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" />
+        <XAxis dataKey="month" tick={{ fontSize: 11, fill: '#6B7280' }} axisLine={false} tickLine={false} />
+        <YAxis tick={{ fontSize: 11, fill: '#6B7280' }} axisLine={false} tickLine={false} />
         <Tooltip
-          contentStyle={{ borderRadius: 8, border: 'none', boxShadow: '0 4px 12px rgba(0,0,0,.1)', fontSize: 12 }}
+          contentStyle={{ borderRadius: 8, border: '1px solid #E5E7EB', background: '#fff', boxShadow: '0 4px 12px rgba(22,163,74,0.08)', fontSize: 12 }}
         />
         <Legend wrapperStyle={{ fontSize: 11, paddingTop: 8 }} />
         <Line type="monotone" dataKey="raised"   stroke="#f59e0b" strokeWidth={2.5} dot={{ r: 4, fill: '#f59e0b' }}   name="Raised"   />
@@ -180,23 +180,23 @@ export default function AdminDashboard({ employee }) {
       {/* ── Top greeting bar ── */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-slate-800">{greeting}, {employee?.name} 👋</h1>
-          <p className="text-sm text-slate-400 mt-0.5">Here's what's happening across AssetFlow today.</p>
+          <h1 className="text-2xl font-bold text-textPrimary">{greeting}, {employee?.name} 👋</h1>
+          <p className="text-sm text-textSecondary mt-0.5">Here's what's happening across AssetFlow today.</p>
         </div>
         <div className="text-right hidden md:block">
-          <div className="text-sm font-semibold text-slate-700">{now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</div>
-          <div className="text-xs text-slate-400 mt-0.5">Admin Dashboard</div>
+          <div className="text-sm font-semibold text-textPrimary">{now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</div>
+          <div className="text-xs text-textSecondary mt-0.5">Admin Dashboard</div>
         </div>
       </div>
 
       {/* ── KPI cards ── */}
       <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
         {KPI.map((k) => (
-          <div key={k.label} className={`rounded-xl p-4 bg-gradient-to-br ${k.bg} text-white shadow-sm`}>
-            <div className="text-2xl mb-1">{k.icon}</div>
-            <div className="text-2xl font-bold leading-none">{k.value}</div>
-            <div className="text-xs font-medium mt-1 opacity-90">{k.label}</div>
-            <div className="text-xs opacity-70 mt-0.5">{k.sub}</div>
+          <div key={k.label} className="rounded-xl p-4 bg-white shadow-sm border" style={{ borderColor: k.border }}>
+            <div className="w-8 h-8 rounded-lg flex items-center justify-center text-base mb-2" style={{ background: k.soft }}>{k.icon}</div>
+            <div className="text-2xl font-bold leading-none" style={{ color: k.accent }}>{k.value}</div>
+            <div className="text-xs font-semibold mt-1 text-textPrimary">{k.label}</div>
+            <div className="text-xs text-textSecondary mt-0.5">{k.sub}</div>
           </div>
         ))}
       </div>
@@ -212,17 +212,17 @@ export default function AdminDashboard({ employee }) {
             <div key={o.id} className="bg-white border border-red-200 rounded-xl p-4 shadow-sm space-y-2">
               <div className="flex items-start justify-between">
                 <div>
-                  <div className="text-sm font-semibold text-slate-800">{o.tag}</div>
-                  <div className="text-xs text-slate-500">{o.name}</div>
+                  <div className="text-sm font-semibold text-textPrimary">{o.tag}</div>
+                  <div className="text-xs text-textSecondary">{o.name}</div>
                 </div>
                 <span className="text-xs font-bold text-red-600 bg-red-50 border border-red-200 px-2 py-0.5 rounded-full">
                   {o.days}d overdue
                 </span>
               </div>
-              <div className="text-xs text-slate-500">
-                <span className="font-medium text-slate-700">{o.employee}</span> · {o.dept}
+              <div className="text-xs text-textSecondary">
+                <span className="font-medium text-textPrimary">{o.employee}</span> · {o.dept}
               </div>
-              <div className="text-xs text-slate-400">Due {o.due}</div>
+              <div className="text-xs text-textSecondary">Due {o.due}</div>
               <div className="w-full bg-red-100 rounded-full h-1">
                 <div className="bg-red-500 h-1 rounded-full" style={{ width: `${Math.min((o.days / 14) * 100, 100)}%` }} />
               </div>
@@ -234,11 +234,11 @@ export default function AdminDashboard({ employee }) {
       {/* ── Charts row ── */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div className="bg-white border border-border rounded-xl p-5 shadow-sm">
-          <div className="text-sm font-semibold text-slate-700 mb-4">Asset Status Distribution</div>
+          <div className="text-sm font-semibold text-textPrimary mb-4">Asset Status Distribution</div>
           <DonutChart />
         </div>
         <div className="bg-white border border-border rounded-xl p-5 shadow-sm">
-          <div className="text-sm font-semibold text-slate-700 mb-4">Maintenance Trends — Last 6 Months</div>
+          <div className="text-sm font-semibold text-textPrimary mb-4">Maintenance Trends — Last 6 Months</div>
           <MaintenanceLineChart />
         </div>
       </div>
@@ -248,19 +248,19 @@ export default function AdminDashboard({ employee }) {
 
         {/* Activity timeline */}
         <div className="lg:col-span-2 bg-white border border-border rounded-xl p-5 shadow-sm">
-          <div className="text-sm font-semibold text-slate-700 mb-4">Recent Activity</div>
-          <ol className="relative border-l-2 border-slate-100 space-y-5 ml-2">
+          <div className="text-sm font-semibold text-textPrimary mb-4">Recent Activity</div>
+          <ol className="relative border-l-2 border-border space-y-5 ml-2">
             {TIMELINE.map((t) => (
               <li key={t.id} className="ml-5">
                 <span className={`absolute -left-3.5 flex items-center justify-center w-7 h-7 rounded-full text-sm ${t.color}`}>
                   {t.icon}
                 </span>
                 <div className="flex items-start justify-between gap-2">
-                  <p className="text-sm text-slate-700">
-                    <span className="font-semibold text-slate-800">{t.actor}</span>
+                  <p className="text-sm text-textSecondary">
+                    <span className="font-semibold text-textPrimary">{t.actor}</span>
                     {' '}{t.action}
                   </p>
-                  <span className="text-xs text-slate-400 shrink-0 mt-0.5">{t.time}</span>
+                  <span className="text-xs text-textSecondary shrink-0 mt-0.5">{t.time}</span>
                 </div>
               </li>
             ))}
@@ -269,7 +269,7 @@ export default function AdminDashboard({ employee }) {
 
         {/* Calendar */}
         <div className="bg-white border border-border rounded-xl p-5 shadow-sm">
-          <div className="text-sm font-semibold text-slate-700 mb-4">Upcoming Returns</div>
+          <div className="text-sm font-semibold text-textPrimary mb-4">Upcoming Returns</div>
           <CalendarWidget />
           <div className="mt-4 space-y-2">
             {UPCOMING_RETURNS.slice(0, 3).map((r) => (
@@ -278,8 +278,8 @@ export default function AdminDashboard({ employee }) {
                   {r.date}
                 </span>
                 <div className="min-w-0">
-                  <div className="font-medium text-slate-700 truncate">{r.asset}</div>
-                  <div className="text-slate-400">{r.employee}</div>
+                  <div className="font-medium text-textPrimary truncate">{r.asset}</div>
+                  <div className="text-textSecondary">{r.employee}</div>
                 </div>
               </div>
             ))}

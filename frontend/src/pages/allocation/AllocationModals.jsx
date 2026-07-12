@@ -3,7 +3,7 @@ import { useState } from 'react';
 // ── Reusable inline modal shell ──────────────────────────────────────────────
 export function Modal({ title, onClose, children }) {
   return (
-    <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4" onClick={onClose}>
+    <div className="fixed inset-0 bg-green-950/30 backdrop-blur-sm flex items-center justify-center z-50 p-4" onClick={onClose}>
       <div className="bg-white rounded-xl shadow-xl p-6 w-full max-w-sm space-y-3" onClick={(e) => e.stopPropagation()}>
         <div className="flex justify-between items-center">
           <h3 className="font-semibold">{title}</h3>

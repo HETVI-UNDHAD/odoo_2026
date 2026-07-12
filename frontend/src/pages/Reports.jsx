@@ -8,12 +8,12 @@ import {
 
 const COLORS = ['#16a34a', '#3b82f6', '#f59e0b', '#8b5cf6', '#ef4444', '#06b6d4', '#ec4899'];
 
-function StatCard({ label, value, sub, color = 'text-slate-800' }) {
+function StatCard({ label, value, sub, color = 'text-textPrimary' }) {
   return (
     <div className="bg-white border border-border rounded-xl p-4 shadow-sm space-y-1">
-      <div className="text-xs text-slate-400 font-medium uppercase tracking-wide">{label}</div>
+      <div className="text-xs text-textSecondary font-medium uppercase tracking-wide">{label}</div>
       <div className={`text-3xl font-bold ${color}`}>{value ?? '—'}</div>
-      {sub && <div className="text-xs text-slate-400">{sub}</div>}
+      {sub && <div className="text-xs text-textSecondary">{sub}</div>}
     </div>
   );
 }
@@ -21,14 +21,14 @@ function StatCard({ label, value, sub, color = 'text-slate-800' }) {
 function SectionHeader({ title, sub }) {
   return (
     <div className="mb-4">
-      <h2 className="text-base font-semibold text-slate-800">{title}</h2>
-      {sub && <p className="text-xs text-slate-400 mt-0.5">{sub}</p>}
+      <h2 className="text-base font-semibold text-textPrimary">{title}</h2>
+      {sub && <p className="text-xs text-textSecondary mt-0.5">{sub}</p>}
     </div>
   );
 }
 
 function EmptyState({ text }) {
-  return <div className="text-sm text-slate-400 py-6 text-center">{text}</div>;
+  return <div className="text-sm text-textSecondary py-6 text-center">{text}</div>;
 }
 
 export default function Reports() {
@@ -71,7 +71,7 @@ export default function Reports() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64 text-slate-400 text-sm">
+      <div className="flex items-center justify-center h-64 text-textSecondary text-sm">
         Loading reports…
       </div>
     );
@@ -83,8 +83,8 @@ export default function Reports() {
       {/* ── Header ── */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-bold text-slate-800">Reports &amp; Analytics</h1>
-          <p className="text-xs text-slate-400 mt-0.5">Live data across all asset operations</p>
+          <h1 className="text-xl font-bold text-textPrimary">Reports &amp; Analytics</h1>
+          <p className="text-xs text-textSecondary mt-0.5">Live data across all asset operations</p>
         </div>
         <div className="flex gap-2">
           <button
@@ -115,7 +115,7 @@ export default function Reports() {
         <StatCard label="Departments with Assets" value={deptChartData.length} sub="Active allocations" color="text-green-600" />
         <StatCard label="Total Active Allocations" value={totalAllocated} sub="Across all departments" color="text-blue-600" />
         <StatCard label="Total Maintenance Events" value={totalMaint} sub="All time" color="text-amber-600" />
-        <StatCard label="Assets Nearing Retirement" value={retirement.length} sub="5+ years old" color={retirement.length > 0 ? 'text-red-600' : 'text-slate-800'} />
+        <StatCard label="Assets Nearing Retirement" value={retirement.length} sub="5+ years old" color={retirement.length > 0 ? 'text-red-600' : 'text-textPrimary'} />
       </div>
 
       {/* ── Dept allocation + Maintenance frequency ── */}
@@ -128,10 +128,10 @@ export default function Reports() {
             <>
               <ResponsiveContainer width="100%" height={220}>
                 <BarChart data={deptChartData} margin={{ top: 0, right: 10, left: -20, bottom: 40 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                  <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#94a3b8' }} angle={-30} textAnchor="end" interval={0} />
-                  <YAxis tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} allowDecimals={false} />
-                  <Tooltip contentStyle={{ borderRadius: 8, border: 'none', boxShadow: '0 4px 12px rgba(0,0,0,.1)', fontSize: 12 }} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" />
+                  <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#6B7280' }} angle={-30} textAnchor="end" interval={0} />
+                  <YAxis tick={{ fontSize: 11, fill: '#6B7280' }} axisLine={false} tickLine={false} allowDecimals={false} />
+                  <Tooltip contentStyle={{ borderRadius: 8, border: '1px solid #E5E7EB', background: '#fff', boxShadow: '0 4px 12px rgba(22,163,74,0.08)', fontSize: 12 }} />
                   <Bar dataKey="value" name="Allocations" radius={[4, 4, 0, 0]}>
                     {deptChartData.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
                   </Bar>
@@ -141,9 +141,9 @@ export default function Reports() {
                 {deptChartData.map((d, i) => (
                   <div key={d.name} className="flex items-center gap-2 text-xs">
                     <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: COLORS[i % COLORS.length] }} />
-                    <span className="flex-1 text-slate-600 truncate">{d.name}</span>
-                    <span className="font-semibold text-slate-800">{d.value}</span>
-                    <div className="w-20 bg-slate-100 rounded-full h-1.5">
+                    <span className="flex-1 text-textSecondary truncate">{d.name}</span>
+                    <span className="font-semibold text-textPrimary">{d.value}</span>
+                    <div className="w-20 bg-green-50 rounded-full h-1.5">
                       <div className="h-1.5 rounded-full" style={{ width: `${(d.value / totalAllocated) * 100}%`, background: COLORS[i % COLORS.length] }} />
                     </div>
                   </div>
@@ -160,16 +160,16 @@ export default function Reports() {
             <>
               <ResponsiveContainer width="100%" height={220}>
                 <BarChart data={maintChartData} layout="vertical" margin={{ top: 0, right: 20, left: 10, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" horizontal={false} />
-                  <XAxis type="number" tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} allowDecimals={false} />
-                  <YAxis type="category" dataKey="name" tick={{ fontSize: 11, fill: '#64748b' }} width={70} />
-                  <Tooltip contentStyle={{ borderRadius: 8, border: 'none', boxShadow: '0 4px 12px rgba(0,0,0,.1)', fontSize: 12 }} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" horizontal={false} />
+                  <XAxis type="number" tick={{ fontSize: 11, fill: '#6B7280' }} axisLine={false} tickLine={false} allowDecimals={false} />
+                  <YAxis type="category" dataKey="name" tick={{ fontSize: 11, fill: '#6B7280' }} width={70} />
+                  <Tooltip contentStyle={{ borderRadius: 8, border: '1px solid #E5E7EB', background: '#fff', boxShadow: '0 4px 12px rgba(22,163,74,0.08)', fontSize: 12 }} />
                   <Bar dataKey="value" name="Requests" radius={[0, 4, 4, 0]} fill="#f59e0b" />
                 </BarChart>
               </ResponsiveContainer>
-              <div className="mt-3 flex items-center gap-2 text-xs text-slate-500">
+              <div className="mt-3 flex items-center gap-2 text-xs text-textSecondary">
                 <span className="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0" />
-                Total maintenance requests: <span className="font-semibold text-slate-700 ml-1">{totalMaint}</span>
+                Total maintenance requests: <span className="font-semibold text-textPrimary ml-1">{totalMaint}</span>
               </div>
             </>
           )}
@@ -196,8 +196,8 @@ export default function Reports() {
                 {usageChartData.map((d, i) => (
                   <div key={d.name} className="flex items-center gap-2 text-xs">
                     <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: COLORS[i % COLORS.length] }} />
-                    <span className="flex-1 text-slate-600 truncate">{d.name}</span>
-                    <span className="font-semibold text-slate-800">{d.value} bookings</span>
+                    <span className="flex-1 text-textSecondary truncate">{d.name}</span>
+                    <span className="font-semibold text-textPrimary">{d.value} bookings</span>
                   </div>
                 ))}
               </div>
@@ -212,7 +212,7 @@ export default function Reports() {
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="text-left text-xs text-slate-400 uppercase tracking-wide border-b border-border">
+                  <tr className="text-left text-xs text-textSecondary uppercase tracking-wide border-b border-border">
                     <th className="pb-2 font-medium">Asset</th>
                     <th className="pb-2 font-medium">Acquired</th>
                     <th className="pb-2 font-medium">Age</th>
@@ -225,10 +225,10 @@ export default function Reports() {
                     return (
                       <tr key={a.id} className="border-b border-border/60 last:border-0">
                         <td className="py-2">
-                          <div className="font-medium text-slate-800">{a.asset_tag}</div>
-                          <div className="text-xs text-slate-400">{a.name}</div>
+                          <div className="font-medium text-textPrimary">{a.asset_tag}</div>
+                          <div className="text-xs text-textSecondary">{a.name}</div>
                         </td>
-                        <td className="py-2 text-slate-500 text-xs">{a.acquisition_date}</td>
+                        <td className="py-2 text-textSecondary text-xs">{a.acquisition_date}</td>
                         <td className="py-2">
                           <span className={`text-xs font-semibold px-2 py-0.5 rounded-full border ${
                             years >= 7 ? 'bg-red-50 text-red-600 border-red-200' : 'bg-amber-50 text-amber-600 border-amber-200'
@@ -237,7 +237,7 @@ export default function Reports() {
                           </span>
                         </td>
                         <td className="py-2">
-                          <span className="text-xs text-slate-500 bg-slate-50 border border-slate-200 px-2 py-0.5 rounded-full">
+                          <span className="text-xs text-textSecondary bg-white border border-border px-2 py-0.5 rounded-full">
                             {a.status}
                           </span>
                         </td>

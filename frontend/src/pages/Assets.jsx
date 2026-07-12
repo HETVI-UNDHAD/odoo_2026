@@ -525,7 +525,7 @@ function AssetDetailModal({ asset, canEdit, categories, departments, onClose, on
 export function Modal({ title, children, onClose }) {
   return (
     <div
-      className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4"
+      className="fixed inset-0 bg-green-950/40 backdrop-blur-sm flex items-center justify-center z-50 p-4"
       onClick={onClose}
     >
       <div

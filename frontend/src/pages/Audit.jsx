@@ -137,7 +137,7 @@ export default function Audit() {
       </div>
 
       {showConfirm && (
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-fadeIn"
+        <div className="fixed inset-0 bg-green-950/30 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-fadeIn"
           onClick={() => setShowConfirm(false)}>
           <div className="card w-full max-w-sm animate-fadeUp" onClick={e => e.stopPropagation()}>
             <h3 className="section-title mb-3">Close Audit Cycle?</h3>

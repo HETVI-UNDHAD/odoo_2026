@@ -41,7 +41,7 @@ export default function Notifications() {
   const unreadCount = notifications.filter(n => !n.is_read).length;
 
   return (
-    <div className="space-y-6 animate-fadeUp">
+    <div className="space-y-6 animate-fadeUp bg-white min-h-screen p-6 rounded-2xl">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-textPrimary">Notifications</h1>
@@ -67,18 +67,20 @@ export default function Notifications() {
         ))}
       </div>
 
-      <div className="card">
+      <div className="card bg-white">
         <h3 className="section-title mb-4">My Notifications</h3>
         <ul className="space-y-3 text-sm">
           {filtered.length === 0 && (
             <li className="text-textSecondary py-4 text-center">Nothing here.</li>
           )}
           {filtered.map(n => (
-            <li key={n.id} className="flex justify-between items-start border-b border-border pb-3 last:border-0">
+            <li key={n.id} className={`flex justify-between items-start border-b border-border pb-3 last:border-0 rounded-lg px-2 py-2 transition-colors ${
+              !n.is_read ? 'bg-green-50' : 'bg-white'
+            }`}>
               <div className="flex items-start gap-2">
                 {!n.is_read && <span className="w-2 h-2 rounded-full bg-primary mt-1.5 shrink-0" />}
                 <div>
-                  <span className={n.is_read ? 'text-textSecondary' : 'text-textPrimary font-semibold'}>{n.message}</span>
+                  <span className={n.is_read ? 'text-textSecondary' : 'text-primary font-semibold'}>{n.message}</span>
                   <span className="text-xs text-textSecondary block mt-0.5">{n.type} · {new Date(n.created_at).toLocaleString()}</span>
                 </div>
               </div>
@@ -93,14 +95,20 @@ export default function Notifications() {
       </div>
 
       {canSeeActivityLog && (
-        <div className="card">
+        <div className="card bg-white">
           <h3 className="section-title mb-4">Full Activity Log</h3>
           <ul className="space-y-2 text-sm">
             {log.length === 0 && <li className="text-textSecondary">No activity yet.</li>}
             {log.map(a => (
-              <li key={a.id} className="flex justify-between border-b border-border py-2 last:border-0">
-                <span className="text-textPrimary">{a.actor?.name || 'System'} — {a.action}</span>
-                <span className="text-textSecondary text-xs">{new Date(a.created_at).toLocaleString()}</span>
+              <li key={a.id} className="flex justify-between items-center border-b border-border py-2.5 last:border-0 hover:bg-green-50 rounded-lg px-2 transition-colors">
+                <div className="flex items-center gap-2">
+                  <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" />
+                  <span className="text-textSecondary">
+                    <span className="font-semibold text-primary">{a.actor?.name || 'System'}</span>
+                    {' — '}{a.action}
+                  </span>
+                </div>
+                <span className="text-textSecondary text-xs shrink-0 ml-3">{new Date(a.created_at).toLocaleString()}</span>
               </li>
             ))}
           </ul>

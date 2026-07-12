@@ -20,7 +20,7 @@ function RejectModal({ booking, onConfirm, onClose }) {
     setBusy(false);
   }
   return (
-    <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-fadeIn" onClick={onClose}>
+    <div className="fixed inset-0 bg-green-950/30 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-fadeIn" onClick={onClose}>
       <div className="card w-full max-w-sm animate-fadeUp" onClick={e => e.stopPropagation()}>
         <div className="flex justify-between items-center mb-4">
           <h3 className="section-title">Reject Booking</h3>
