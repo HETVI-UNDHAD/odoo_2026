@@ -6,26 +6,25 @@ import KpiCard from '../components/KpiCard';
 import QuickActionButton from '../components/QuickActionButton';
 import AdminDashboard from './AdminDashboard';
 
-// ── Shared header ─────────────────────────────────────────────────────────────
 function DashboardHeader({ name, role }) {
   const BADGE = {
     Admin:            'bg-purple-100 text-purple-700',
     'Asset Manager':  'bg-blue-100 text-blue-700',
     'Department Head':'bg-teal-100 text-teal-700',
-    Employee:         'bg-slate-100 text-slate-600',
+    Employee:         'bg-gray-100 text-gray-600',
   };
   return (
     <div className="flex items-center gap-3">
-      <h1 className="text-xl font-semibold">Welcome, {name}</h1>
-      <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${BADGE[role] || BADGE.Employee}`}>{role}</span>
+      <h1 className="text-2xl font-bold text-textPrimary">Welcome, {name}</h1>
+      <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${BADGE[role] || BADGE.Employee}`}>{role}</span>
     </div>
   );
 }
 
 function KpiGrid({ kpis }) {
   return (
-    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-      {kpis.map((k) => <KpiCard key={k.key} {...k} />)}
+    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 stagger">
+      {kpis.map(k => <KpiCard key={k.key} {...k} />)}
     </div>
   );
 }
@@ -33,32 +32,30 @@ function KpiGrid({ kpis }) {
 function QuickActions({ actions }) {
   return (
     <div className="flex gap-3 flex-wrap">
-      {actions.map((a) => <QuickActionButton key={a.label} {...a} />)}
+      {actions.map(a => <QuickActionButton key={a.label} {...a} />)}
     </div>
   );
 }
 
 function SimpleTable({ title, rows, columns, emptyText = 'Nothing to show.' }) {
   return (
-    <div className="card">
-      <h2 className="font-medium mb-3">{title}</h2>
+    <div className="card p-0 overflow-hidden">
+      <div className="px-6 py-4 border-b border-border">
+        <h2 className="section-title">{title}</h2>
+      </div>
       {rows.length === 0
-        ? <p className="text-sm text-slate-400">{emptyText}</p>
+        ? <p className="text-sm text-textSecondary px-6 py-5">{emptyText}</p>
         : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table>
               <thead>
-                <tr className="text-left text-xs text-slate-500 border-b border-border">
-                  {columns.map((c) => <th key={c.key} className="pb-2 pr-4 font-medium">{c.label}</th>)}
-                </tr>
+                <tr>{columns.map(c => <th key={c.key}>{c.label}</th>)}</tr>
               </thead>
               <tbody>
                 {rows.map((row, i) => (
-                  <tr key={i} className="border-b border-border/50 last:border-0">
-                    {columns.map((c) => (
-                      <td key={c.key} className="py-2 pr-4 text-slate-700">
-                        {c.render ? c.render(row) : row[c.key] ?? '—'}
-                      </td>
+                  <tr key={i}>
+                    {columns.map(c => (
+                      <td key={c.key}>{c.render ? c.render(row) : row[c.key] ?? '—'}</td>
                     ))}
                   </tr>
                 ))}
@@ -71,7 +68,6 @@ function SimpleTable({ title, rows, columns, emptyText = 'Nothing to show.' }) {
   );
 }
 
-// ── ASSET MANAGER DASHBOARD ───────────────────────────────────────────────────
 function AssetManagerDashboard({ data, reload }) {
   const [acting, setActing] = useState(null);
 
@@ -95,42 +91,42 @@ function AssetManagerDashboard({ data, reload }) {
     <>
       <KpiGrid kpis={data.kpis || []} />
       <QuickActions actions={[
-        { label: '+ Register Asset',     to: '/assets',     variant: 'primary' },
-        { label: 'Allocate Asset',       to: '/allocation' },
-        { label: 'Review Maintenance',   to: '/maintenance' },
+        { label: '+ Register Asset',   to: '/assets',     variant: 'primary' },
+        { label: 'Allocate Asset',     to: '/allocation' },
+        { label: 'Review Maintenance', to: '/maintenance' },
       ]} />
-
       <SimpleTable
         title="Overdue Returns"
         rows={data.needsAttention || []}
         emptyText="No overdue returns."
         columns={[
-          { key: 'asset',    label: 'Asset',   render: (r) => `${r.asset?.asset_tag} — ${r.asset?.name}` },
-          { key: 'employee', label: 'Held By', render: (r) => r.employee?.name ?? '—' },
+          { key: 'asset',    label: 'Asset',    render: r => `${r.asset?.asset_tag} — ${r.asset?.name}` },
+          { key: 'employee', label: 'Held By',  render: r => r.employee?.name ?? '—' },
           { key: 'expected_return_date', label: 'Due Date' },
         ]}
       />
-
       <div className="card">
-        <h2 className="font-medium mb-3">Pending Maintenance Approvals</h2>
+        <h2 className="section-title mb-4">Pending Maintenance Approvals</h2>
         {(data.pendingMaintenanceList || []).length === 0
-          ? <p className="text-sm text-slate-400">No pending requests.</p>
+          ? <p className="text-sm text-textSecondary">No pending requests.</p>
           : (
             <ul className="space-y-3">
-              {data.pendingMaintenanceList.map((r) => (
-                <li key={r.id} className="flex items-center justify-between border-b border-border/50 pb-2 text-sm">
+              {data.pendingMaintenanceList.map(r => (
+                <li key={r.id} className="flex items-center justify-between border-b border-border pb-3 last:border-0 text-sm">
                   <div>
-                    <span className="font-medium">{r.asset?.asset_tag} — {r.asset?.name ?? '—'}</span>
-                    <span className="text-slate-500 ml-2">· {r.issue_description}</span>
-                    <span className="text-slate-400 ml-2 text-xs">by {r.raised_by_employee?.name}</span>
-                    <span className={`ml-2 text-xs font-medium ${
-                      r.priority === 'Critical' ? 'text-red-500' :
-                      r.priority === 'High' ? 'text-orange-500' : 'text-slate-400'
+                    <span className="font-semibold text-textPrimary">{r.asset?.asset_tag} — {r.asset?.name ?? '—'}</span>
+                    <span className="text-textSecondary ml-2">· {r.issue_description}</span>
+                    <span className="text-textSecondary ml-2 text-xs">by {r.raised_by_employee?.name}</span>
+                    <span className={`ml-2 text-xs font-semibold ${
+                      r.priority === 'Critical' ? 'text-danger' :
+                      r.priority === 'High' ? 'text-warning' : 'text-textSecondary'
                     }`}>{r.priority}</span>
                   </div>
                   <div className="flex gap-2 shrink-0">
-                    <button className="btn-primary text-xs py-1 px-2" disabled={acting === r.id} onClick={() => approveMaintenance(r.id)}>Approve</button>
-                    <button className="btn-outline text-xs py-1 px-2" disabled={acting === r.id} onClick={() => rejectMaintenance(r.id)}>Reject</button>
+                    <button className="btn btn-primary" style={{ height: 32, fontSize: 12, padding: '0 12px' }}
+                      disabled={acting === r.id} onClick={() => approveMaintenance(r.id)}>Approve</button>
+                    <button className="btn btn-danger" style={{ height: 32, fontSize: 12, padding: '0 12px' }}
+                      disabled={acting === r.id} onClick={() => rejectMaintenance(r.id)}>Reject</button>
                   </div>
                 </li>
               ))}
@@ -142,7 +138,6 @@ function AssetManagerDashboard({ data, reload }) {
   );
 }
 
-// ── DEPARTMENT HEAD DASHBOARD ─────────────────────────────────────────────────
 function DeptHeadDashboard({ data, reload }) {
   const [acting, setActing] = useState(null);
 
@@ -159,54 +154,45 @@ function DeptHeadDashboard({ data, reload }) {
     <>
       <KpiGrid kpis={data.kpis || []} />
       <QuickActions actions={[
-        {
-          label: 'Approve Pending Requests',
-          badge: pendingCount,
-          variant: 'primary',
-          onClick: () => document.getElementById('dept-approvals')?.scrollIntoView({ behavior: 'smooth' }),
-        },
-        { label: 'Book a Resource',        to: '/booking' },
-        { label: "My Department's Assets", to: '/assets' },
+        { label: 'Approve Pending Requests', badge: pendingCount, variant: 'primary',
+          onClick: () => document.getElementById('dept-approvals')?.scrollIntoView({ behavior: 'smooth' }) },
+        { label: 'Book a Resource',          to: '/booking' },
+        { label: "My Department's Assets",   to: '/assets' },
       ]} />
-
       <SimpleTable
         title="Assets Held by Department"
         rows={data.deptAssets || []}
         emptyText="No assets currently allocated to your department."
         columns={[
-          { key: 'employee',             label: 'Held By',        render: (r) => r.employee?.name ?? '—' },
-          { key: 'asset',                label: 'Asset',          render: (r) => `${r.asset?.asset_tag} — ${r.asset?.name}` },
-          { key: 'asset_condition',      label: 'Condition',      render: (r) => r.asset?.condition ?? '—' },
-          { key: 'created_at',           label: 'Since',          render: (r) => r.created_at?.slice(0, 10) },
+          { key: 'employee',             label: 'Held By',        render: r => r.employee?.name ?? '—' },
+          { key: 'asset',                label: 'Asset',          render: r => `${r.asset?.asset_tag} — ${r.asset?.name}` },
+          { key: 'asset_condition',      label: 'Condition',      render: r => r.asset?.condition ?? '—' },
+          { key: 'created_at',           label: 'Since',          render: r => r.created_at?.slice(0, 10) },
           { key: 'expected_return_date', label: 'Expected Return' },
         ]}
       />
-
       <div id="dept-approvals" className="card">
-        <h2 className="font-medium mb-3">
-          Pending Transfer Approvals
+        <div className="flex items-center gap-3 mb-4">
+          <h2 className="section-title">Pending Transfer Approvals</h2>
           {pendingCount > 0 && (
-            <span className="ml-2 bg-amber-100 text-amber-700 text-xs font-medium px-2 py-0.5 rounded-full">{pendingCount}</span>
+            <span className="badge badge-yellow">{pendingCount}</span>
           )}
-        </h2>
+        </div>
         {pendingCount === 0
-          ? <p className="text-sm text-slate-400">No pending approvals.</p>
+          ? <p className="text-sm text-textSecondary">No pending approvals.</p>
           : (
             <ul className="space-y-3">
-              {data.pendingApprovals.map((r) => (
-                <li key={r.id} className="flex items-center justify-between border-b border-border/50 pb-2 text-sm">
+              {data.pendingApprovals.map(r => (
+                <li key={r.id} className="flex items-center justify-between border-b border-border pb-3 last:border-0 text-sm">
                   <div>
-                    <span className="font-medium">{r.asset?.asset_tag} — {r.asset?.name ?? '—'}</span>
-                    <span className="text-slate-500 ml-2">→ {r.employee?.name ?? '—'}</span>
+                    <span className="font-semibold text-textPrimary">{r.asset?.asset_tag} — {r.asset?.name ?? '—'}</span>
+                    <span className="text-textSecondary ml-2">→ {r.employee?.name ?? '—'}</span>
                     {r.transfer_reason && (
-                      <span className="text-slate-400 ml-2 text-xs">"{r.transfer_reason}"</span>
+                      <span className="text-textSecondary ml-2 text-xs">"{r.transfer_reason}"</span>
                     )}
                   </div>
-                  <button
-                    className="btn-primary text-xs py-1 px-2 shrink-0"
-                    disabled={acting === r.id}
-                    onClick={() => approveTransfer(r.id)}
-                  >
+                  <button className="btn btn-primary shrink-0" style={{ height: 32, fontSize: 12, padding: '0 12px' }}
+                    disabled={acting === r.id} onClick={() => approveTransfer(r.id)}>
                     Approve Transfer
                   </button>
                 </li>
@@ -219,7 +205,6 @@ function DeptHeadDashboard({ data, reload }) {
   );
 }
 
-// ── EMPLOYEE DASHBOARD ────────────────────────────────────────────────────────
 function EmployeeDashboard({ data, reload }) {
   const [returning, setReturning] = useState(null);
 
@@ -238,29 +223,21 @@ function EmployeeDashboard({ data, reload }) {
         { label: 'Raise Maintenance Request', to: '/maintenance' },
         { label: 'Request Transfer / Return', to: '/allocation' },
       ]} />
-
       <div className="card">
-        <h2 className="font-medium mb-3">My Assets</h2>
+        <h2 className="section-title mb-4">My Assets</h2>
         {(data.myAssets || []).length === 0
-          ? <p className="text-sm text-slate-400">No assets currently allocated to you.</p>
+          ? <p className="text-sm text-textSecondary">No assets currently allocated to you.</p>
           : (
             <ul className="space-y-3">
-              {data.myAssets.map((a) => (
-                <li key={a.id} className="flex items-center justify-between border-b border-border/50 pb-2 text-sm">
+              {data.myAssets.map(a => (
+                <li key={a.id} className="flex items-center justify-between border-b border-border pb-3 last:border-0 text-sm">
                   <div>
-                    <span className="font-medium">{a.asset?.asset_tag} — {a.asset?.name ?? '—'}</span>
-                    {a.asset?.condition && (
-                      <span className="ml-2 text-xs text-slate-500">· {a.asset.condition}</span>
-                    )}
-                    {a.expected_return_date && (
-                      <span className="ml-2 text-xs text-slate-400">Due {a.expected_return_date}</span>
-                    )}
+                    <span className="font-semibold text-textPrimary">{a.asset?.asset_tag} — {a.asset?.name ?? '—'}</span>
+                    {a.asset?.condition && <span className="text-textSecondary ml-2 text-xs">· {a.asset.condition}</span>}
+                    {a.expected_return_date && <span className="text-textSecondary ml-2 text-xs">Due {a.expected_return_date}</span>}
                   </div>
-                  <button
-                    className="btn-outline text-xs py-1 px-2 shrink-0"
-                    disabled={returning === a.id}
-                    onClick={() => requestReturn(a.id)}
-                  >
+                  <button className="btn btn-outline shrink-0" style={{ height: 32, fontSize: 12, padding: '0 12px' }}
+                    disabled={returning === a.id} onClick={() => requestReturn(a.id)}>
                     {returning === a.id ? 'Requesting…' : 'Return'}
                   </button>
                 </li>
@@ -269,21 +246,18 @@ function EmployeeDashboard({ data, reload }) {
           )
         }
       </div>
-
       <div className="card">
-        <h2 className="font-medium mb-3">My Notifications</h2>
+        <h2 className="section-title mb-4">My Notifications</h2>
         {(data.myNotifications || []).length === 0
-          ? <p className="text-sm text-slate-400">No notifications.</p>
+          ? <p className="text-sm text-textSecondary">No notifications.</p>
           : (
             <ul className="space-y-2 text-sm">
-              {data.myNotifications.map((n) => (
-                <li
-                  key={n.id}
-                  className={`border-b border-border/50 pb-1 last:border-0 ${!n.is_read ? 'font-medium text-slate-800' : 'text-slate-500'}`}
-                >
-                  {!n.is_read && <span className="inline-block w-1.5 h-1.5 rounded-full bg-accent mr-2 mb-0.5" />}
-                  {n.message}
-                  <span className="ml-2 text-xs text-slate-400 font-normal">
+              {data.myNotifications.map(n => (
+                <li key={n.id}
+                  className={`border-b border-border pb-2 last:border-0 flex items-start gap-2 ${!n.is_read ? 'font-semibold text-textPrimary' : 'text-textSecondary'}`}>
+                  {!n.is_read && <span className="w-1.5 h-1.5 rounded-full bg-primary mt-1.5 shrink-0" />}
+                  <span className="flex-1">{n.message}</span>
+                  <span className="text-xs text-textSecondary font-normal shrink-0">
                     {new Date(n.created_at).toLocaleString()}
                   </span>
                 </li>
@@ -296,7 +270,6 @@ function EmployeeDashboard({ data, reload }) {
   );
 }
 
-// ── Main shell ────────────────────────────────────────────────────────────────
 export default function Dashboard() {
   const { employee } = useAuth();
   const navigate = useNavigate();
@@ -305,23 +278,30 @@ export default function Dashboard() {
   const [error, setError] = useState(null);
 
   const load = useCallback(() => {
-    if (role === 'Admin') return; // Admin uses fully static dashboard
+    if (role === 'Admin') return;
     setError(null);
-    api.get('/dashboard/summary').then(setData).catch((e) => setError(e.message));
+    api.get('/dashboard/summary').then(setData).catch(e => setError(e.message));
   }, [role]);
 
   useEffect(() => { load(); }, [load]);
 
-  // Admin renders immediately — no API needed
   if (role === 'Admin') return <AdminDashboard employee={employee} />;
-
-  if (!data && !error) return <div className="text-slate-400 text-sm p-4">Loading dashboard…</div>;
-  if (error) return <div className="card border-red-200 bg-red-50 text-red-600 text-sm">{error}</div>;
+  if (!data && !error) return (
+    <div className="space-y-6 animate-fadeUp">
+      <div className="skeleton h-8 w-48 rounded-xl" />
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        {[1,2,3,4].map(i => <div key={i} className="skeleton h-28 rounded-[18px]" />)}
+      </div>
+    </div>
+  );
+  if (error) return (
+    <div className="card border-red-200 bg-red-50 text-danger text-sm">{error}</div>
+  );
 
   const props = { data, navigate, reload: load };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 animate-fadeUp">
       <DashboardHeader name={employee?.name} role={role} />
       {role === 'Asset Manager'   && <AssetManagerDashboard {...props} />}
       {role === 'Department Head' && <DeptHeadDashboard     {...props} />}

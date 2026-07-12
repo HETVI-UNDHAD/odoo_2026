@@ -12,48 +12,54 @@ export default function Notifications() {
   const [log, setLog] = useState([]);
 
   useEffect(() => {
-    api.get('/notifications').then((d) => setNotifications(d.notifications || [])).catch(() => {});
+    api.get('/notifications').then(d => setNotifications(d.notifications || [])).catch(() => {});
     if (canSeeActivityLog) {
-      api.get('/notifications/activity-log').then((d) => setLog(d.activity_log || [])).catch(() => {});
+      api.get('/notifications/activity-log').then(d => setLog(d.activity_log || [])).catch(() => {});
     }
   }, []);
 
   async function markRead(id) {
     await api.patch(`/notifications/${id}/read`);
-    api.get('/notifications').then((d) => setNotifications(d.notifications || []));
+    api.get('/notifications').then(d => setNotifications(d.notifications || []));
   }
 
   async function markAllRead() {
     await Promise.all(
-      notifications.filter((n) => !n.is_read).map((n) => api.patch(`/notifications/${n.id}/read`))
+      notifications.filter(n => !n.is_read).map(n => api.patch(`/notifications/${n.id}/read`))
     );
-    api.get('/notifications').then((d) => setNotifications(d.notifications || []));
+    api.get('/notifications').then(d => setNotifications(d.notifications || []));
   }
 
-  const filtered = notifications.filter((n) => {
+  const filtered = notifications.filter(n => {
     if (tab === 'all') return true;
-    if (tab === 'alerts') return n.type.toLowerCase().includes('overdue') || n.type.toLowerCase().includes('discrepancy');
+    if (tab === 'alerts')    return n.type.toLowerCase().includes('overdue') || n.type.toLowerCase().includes('discrepancy');
     if (tab === 'approvals') return n.type.toLowerCase().includes('approv') || n.type.toLowerCase().includes('reject');
-    if (tab === 'bookings') return n.type.toLowerCase().includes('booking');
+    if (tab === 'bookings')  return n.type.toLowerCase().includes('booking');
     return true;
   });
 
-  const unreadCount = notifications.filter((n) => !n.is_read).length;
+  const unreadCount = notifications.filter(n => !n.is_read).length;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6 animate-fadeUp">
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold">Notifications</h1>
+        <div>
+          <h1 className="text-2xl font-bold text-textPrimary">Notifications</h1>
+          <p className="text-sm text-textSecondary mt-0.5">Stay updated on asset activity and approvals</p>
+        </div>
         {unreadCount > 0 && (
-          <button className="btn-outline text-xs" onClick={markAllRead}>Mark all read ({unreadCount})</button>
+          <button className="btn btn-secondary" onClick={markAllRead}>
+            Mark all read ({unreadCount})
+          </button>
         )}
       </div>
 
-      <div className="flex gap-2">
-        {['all', 'alerts', 'approvals', 'bookings'].map((t) => (
+      <div className="flex gap-2 flex-wrap">
+        {['all', 'alerts', 'approvals', 'bookings'].map(t => (
           <button
             key={t}
-            className={`btn-outline capitalize ${tab === t ? 'border-accent text-accent' : ''}`}
+            className={`btn ${tab === t ? 'btn-primary' : 'btn-secondary'} capitalize`}
+            style={{ height: 36, fontSize: 13, padding: '0 16px' }}
             onClick={() => setTab(t)}
           >
             {t}
@@ -62,33 +68,39 @@ export default function Notifications() {
       </div>
 
       <div className="card">
-        <h3 className="font-medium mb-2">My Notifications</h3>
-        <ul className="space-y-2 text-sm">
-          {filtered.length === 0 && <li className="text-slate-500">Nothing here.</li>}
-          {filtered.map((n) => (
-            <li key={n.id} className="flex justify-between items-start border-b border-border/60 pb-2">
-              <div>
-                <span className={n.is_read ? 'text-slate-500' : 'text-slate-800 font-medium'}>{n.message}</span>
-                <span className="text-xs text-slate-400 block">{n.type} · {new Date(n.created_at).toLocaleString()}</span>
+        <h3 className="section-title mb-4">My Notifications</h3>
+        <ul className="space-y-3 text-sm">
+          {filtered.length === 0 && (
+            <li className="text-textSecondary py-4 text-center">Nothing here.</li>
+          )}
+          {filtered.map(n => (
+            <li key={n.id} className="flex justify-between items-start border-b border-border pb-3 last:border-0">
+              <div className="flex items-start gap-2">
+                {!n.is_read && <span className="w-2 h-2 rounded-full bg-primary mt-1.5 shrink-0" />}
+                <div>
+                  <span className={n.is_read ? 'text-textSecondary' : 'text-textPrimary font-semibold'}>{n.message}</span>
+                  <span className="text-xs text-textSecondary block mt-0.5">{n.type} · {new Date(n.created_at).toLocaleString()}</span>
+                </div>
               </div>
               {!n.is_read && (
-                <button className="text-xs text-accent shrink-0 ml-2" onClick={() => markRead(n.id)}>Mark read</button>
+                <button className="text-xs text-primary font-semibold hover:underline shrink-0 ml-3" onClick={() => markRead(n.id)}>
+                  Mark read
+                </button>
               )}
             </li>
           ))}
         </ul>
       </div>
 
-      {/* Activity log — Admin and Asset Manager only */}
       {canSeeActivityLog && (
         <div className="card">
-          <h3 className="font-medium mb-2">Full Activity Log</h3>
-          <ul className="space-y-1 text-sm text-slate-600">
-            {log.length === 0 && <li className="text-slate-500">No activity yet.</li>}
-            {log.map((a) => (
-              <li key={a.id} className="flex justify-between border-b border-border/60 py-1">
-                <span>{a.actor?.name || 'System'} — {a.action}</span>
-                <span className="text-slate-400 text-xs">{new Date(a.created_at).toLocaleString()}</span>
+          <h3 className="section-title mb-4">Full Activity Log</h3>
+          <ul className="space-y-2 text-sm">
+            {log.length === 0 && <li className="text-textSecondary">No activity yet.</li>}
+            {log.map(a => (
+              <li key={a.id} className="flex justify-between border-b border-border py-2 last:border-0">
+                <span className="text-textPrimary">{a.actor?.name || 'System'} — {a.action}</span>
+                <span className="text-textSecondary text-xs">{new Date(a.created_at).toLocaleString()}</span>
               </li>
             ))}
           </ul>
