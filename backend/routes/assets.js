@@ -5,6 +5,19 @@ import { logActivity } from '../src/activity.js';
 
 const router = Router();
 
+// GET /api/assets/bookable — public bookable resources list, all authenticated roles
+// Employees need this to book shared resources without accessing the full asset list
+router.get('/bookable', requireAuth, async (req, res) => {
+  const { data, error } = await supabase
+    .from('assets')
+    .select('id, asset_tag, name, location, department:department_id(id,name)')
+    .eq('is_bookable', true)
+    .eq('status', 'Available')
+    .order('name');
+  if (error) return res.status(400).json({ error: error.message });
+  res.json({ assets: data });
+});
+
 // GET /api/assets?search=&category_id=&status=&department_id=&location=
 // Scope: Admin/Asset Manager = all assets; Dept Head = their dept only; Employee = their allocations only (use /allocations instead)
 router.get('/', requireAuth, async (req, res) => {

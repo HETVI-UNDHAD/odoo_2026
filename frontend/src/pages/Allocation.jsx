@@ -14,13 +14,14 @@ export default function Allocation() {
   return <ManagerAllocationView employee={employee} isDeptHead={isDeptHead} canReturn={canReturn} />;
 }
 
-// ── Employee view: list their active allocations + transfer/return-request actions ──
+// ── Employee view ─────────────────────────────────────────────────────────────
 function EmployeeAllocationView({ employee }) {
   const [allocations, setAllocations] = useState([]);
   const [employees, setEmployees] = useState([]);
 
   async function load() {
-    const d = await api.get(`/allocations?employee_id=${employee.id}&status=Active`);
+    // No employee_id param — server scopes to req.user.id automatically
+    const d = await api.get('/allocations?status=Active');
     setAllocations(d.allocations || []);
   }
 
@@ -55,21 +56,26 @@ function AllocationCard({ alloc, employees, currentEmployeeId, onDone }) {
   const [reason, setReason] = useState('');
   const [returnNote, setReturnNote] = useState('');
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
 
   async function submitTransfer() {
-    setBusy(true);
-    await api.post(`/allocations/${alloc.id}/transfer-request`, { to_employee_id: transferTo, reason });
-    setBusy(false);
-    setShowTransfer(false);
-    onDone();
+    setBusy(true); setError('');
+    try {
+      await api.post(`/allocations/${alloc.id}/transfer-request`, { to_employee_id: transferTo, reason });
+      setShowTransfer(false); setTransferTo(''); setReason('');
+      onDone();
+    } catch (err) { setError(err.message); }
+    finally { setBusy(false); }
   }
 
   async function submitReturnRequest() {
-    setBusy(true);
-    await api.patch(`/allocations/${alloc.id}/return-request`, { notes: returnNote });
-    setBusy(false);
-    setShowReturn(false);
-    onDone();
+    setBusy(true); setError('');
+    try {
+      await api.patch(`/allocations/${alloc.id}/return-request`, { notes: returnNote });
+      setShowReturn(false); setReturnNote('');
+      onDone();
+    } catch (err) { setError(err.message); }
+    finally { setBusy(false); }
   }
 
   const asset = alloc.asset;
@@ -79,6 +85,9 @@ function AllocationCard({ alloc, employees, currentEmployeeId, onDone }) {
         <div>
           <div className="font-medium">{asset?.asset_tag} — {asset?.name}</div>
           <div className="text-xs text-slate-500">Allocated {new Date(alloc.created_at).toLocaleDateString()}</div>
+          {alloc.expected_return_date && (
+            <div className="text-xs text-slate-400">Due {alloc.expected_return_date}</div>
+          )}
           {alloc.status === 'Return Requested' && (
             <div className="text-xs text-yellow-600 mt-1">Return requested — awaiting Asset Manager approval</div>
           )}
@@ -94,6 +103,8 @@ function AllocationCard({ alloc, employees, currentEmployeeId, onDone }) {
           </div>
         )}
       </div>
+
+      {error && <div className="text-xs text-red-500">{error}</div>}
 
       {showTransfer && (
         <div className="border border-border rounded-lg p-3 space-y-2 text-sm">
@@ -121,7 +132,7 @@ function AllocationCard({ alloc, employees, currentEmployeeId, onDone }) {
   );
 }
 
-// ── Admin / Asset Manager / Department Head view ──
+// ── Admin / Asset Manager / Department Head view ──────────────────────────────
 function ManagerAllocationView({ employee, isDeptHead, canReturn }) {
   const [allAssets, setAllAssets] = useState([]);
   const [allEmployees, setAllEmployees] = useState([]);
@@ -133,15 +144,12 @@ function ManagerAllocationView({ employee, isDeptHead, canReturn }) {
   const [history, setHistory] = useState([]);
   const [transferTo, setTransferTo] = useState('');
   const [transferReason, setTransferReason] = useState('');
-  // pending return requests for Asset Manager to approve
   const [returnRequests, setReturnRequests] = useState([]);
 
-  const assets = isDeptHead && employee?.department_id
-    ? allAssets.filter((a) => a.department_id === employee.department_id)
-    : allAssets;
-
-  const employees = isDeptHead && employee?.department_id
-    ? allEmployees.filter((e) => e.department_id === employee.department_id)
+  // Dept Head: assets and employees are already server-scoped, no client filter needed
+  const assets = allAssets;
+  const employees = isDeptHead
+    ? allEmployees.filter((e) => e.department_id === employee?.department_id)
     : allEmployees;
 
   async function loadReturnRequests() {
@@ -151,16 +159,16 @@ function ManagerAllocationView({ employee, isDeptHead, canReturn }) {
   }
 
   useEffect(() => {
-    api.get('/assets').then((d) => setAllAssets(d.assets));
-    api.get('/organization/employees').then((d) => setAllEmployees(d.employees));
+    // Dept Head: /assets is server-scoped to their dept; Admin/AM gets all
+    api.get('/assets').then((d) => setAllAssets(d.assets || [])).catch(() => {});
+    api.get('/organization/employees').then((d) => setAllEmployees(d.employees || []));
     loadReturnRequests();
   }, []);
 
   useEffect(() => {
-    setConflict(null);
-    setError('');
+    setConflict(null); setError('');
     if (assetId) {
-      api.get(`/allocations?asset_id=${assetId}`).then((d) => setHistory(d.allocations));
+      api.get(`/allocations?asset_id=${assetId}`).then((d) => setHistory(d.allocations || []));
     } else {
       setHistory([]);
     }
@@ -168,17 +176,17 @@ function ManagerAllocationView({ employee, isDeptHead, canReturn }) {
 
   async function allocate(e) {
     e.preventDefault();
-    setError('');
-    setConflict(null);
+    setError(''); setConflict(null);
     try {
       await api.post('/allocations', {
         asset_id: assetId,
         employee_id: employeeId,
+        department_id: isDeptHead ? employee?.department_id : undefined,
         expected_return_date: expectedReturn || null
       });
       setEmployeeId(''); setExpectedReturn('');
-      api.get(`/allocations?asset_id=${assetId}`).then((d) => setHistory(d.allocations));
-      api.get('/assets').then((d) => setAllAssets(d.assets));
+      api.get(`/allocations?asset_id=${assetId}`).then((d) => setHistory(d.allocations || []));
+      api.get('/assets').then((d) => setAllAssets(d.assets || []));
     } catch (err) {
       if (err.status === 409) setConflict(err.payload);
       else setError(err.message);
@@ -189,16 +197,15 @@ function ManagerAllocationView({ employee, isDeptHead, canReturn }) {
     const active = history.find((h) => h.status === 'Active');
     if (!active) return;
     await api.post(`/allocations/${active.id}/transfer-request`, { to_employee_id: transferTo, reason: transferReason });
-    setConflict(null);
-    setTransferTo(''); setTransferReason('');
-    api.get(`/allocations?asset_id=${assetId}`).then((d) => setHistory(d.allocations));
+    setConflict(null); setTransferTo(''); setTransferReason('');
+    api.get(`/allocations?asset_id=${assetId}`).then((d) => setHistory(d.allocations || []));
   }
 
   async function approveReturn(allocId) {
     await api.patch(`/allocations/${allocId}/return`, { condition_notes: '' });
     loadReturnRequests();
-    if (assetId) api.get(`/allocations?asset_id=${assetId}`).then((d) => setHistory(d.allocations));
-    api.get('/assets').then((d) => setAllAssets(d.assets));
+    if (assetId) api.get(`/allocations?asset_id=${assetId}`).then((d) => setHistory(d.allocations || []));
+    api.get('/assets').then((d) => setAllAssets(d.assets || []));
   }
 
   const selectedAsset = allAssets.find((a) => a.id === assetId);
@@ -207,7 +214,6 @@ function ManagerAllocationView({ employee, isDeptHead, canReturn }) {
     <div className="space-y-4">
       <h1 className="text-xl font-semibold">Asset Allocation &amp; Transfer</h1>
 
-      {/* Pending return requests — Asset Manager / Admin only */}
       {canReturn && returnRequests.length > 0 && (
         <div className="card space-y-2">
           <h3 className="font-medium text-sm">Pending Return Requests</h3>
@@ -221,7 +227,7 @@ function ManagerAllocationView({ employee, isDeptHead, canReturn }) {
       )}
 
       <div className="card max-w-xl space-y-3">
-        {isDeptHead && employee?.department_id && (
+        {isDeptHead && (
           <p className="text-xs text-slate-500">Showing assets and employees in your department only.</p>
         )}
         <div>
@@ -234,7 +240,7 @@ function ManagerAllocationView({ employee, isDeptHead, canReturn }) {
 
         {conflict && (
           <div className="border border-red-200 bg-red-50 text-red-600 text-sm rounded-lg p-3 space-y-2">
-            <div>Already allocated ({conflict.message}). Direct re-allocation is blocked — submit a transfer request below.</div>
+            <div>Already allocated ({conflict.message}). Submit a transfer request below.</div>
             <div>
               <label className="label">Transfer to</label>
               <select className="input" value={transferTo} onChange={(e) => setTransferTo(e.target.value)}>
@@ -283,8 +289,8 @@ function ManagerAllocationView({ employee, isDeptHead, canReturn }) {
           </ul>
           {canReturn && history.find((h) => h.status === 'Active') && (
             <ReturnAsset allocation={history.find((h) => h.status === 'Active')} onDone={() => {
-              api.get(`/allocations?asset_id=${assetId}`).then((d) => setHistory(d.allocations));
-              api.get('/assets').then((d) => setAllAssets(d.assets));
+              api.get(`/allocations?asset_id=${assetId}`).then((d) => setHistory(d.allocations || []));
+              api.get('/assets').then((d) => setAllAssets(d.assets || []));
             }} />
           )}
         </div>
@@ -297,12 +303,11 @@ function ReturnAsset({ allocation, onDone }) {
   const [notes, setNotes] = useState('');
   async function submit() {
     await api.patch(`/allocations/${allocation.id}/return`, { condition_notes: notes });
-    setNotes('');
-    onDone();
+    setNotes(''); onDone();
   }
   return (
     <div className="mt-4 pt-3 border-t border-border space-y-2">
-      <label className="label">Mark returned — condition check-in notes</label>
+      <label className="label">Mark returned — condition notes</label>
       <textarea className="input" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
       <button className="btn-outline" onClick={submit}>Mark Returned</button>
     </div>

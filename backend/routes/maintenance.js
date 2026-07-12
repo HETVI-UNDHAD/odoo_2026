@@ -5,15 +5,31 @@ import { logActivity, notify } from '../src/activity.js';
 
 const router = Router();
 
-// GET /api/maintenance?status=&asset_id= - powers the kanban board (Screen 7)
+// GET /api/maintenance?status=&asset_id= - powers the kanban board
+// Scoped by role: Employee sees only their own; Dept Head sees their dept; AM/Admin sees all
 router.get('/', requireAuth, async (req, res) => {
+  const { role, id: userId, department_id } = req.user;
   const { status, asset_id } = req.query;
+
   let query = supabase
     .from('maintenance_requests')
     .select('*, asset:asset_id(id,asset_tag,name), raised_by_employee:raised_by(id,name)')
     .order('raised_at', { ascending: false });
+
+  if (role === 'Employee') {
+    query = query.eq('raised_by', userId);
+  } else if (role === 'Department Head' && department_id) {
+    // scope to assets in their department via a join
+    const { data: deptAssets } = await supabase
+      .from('assets').select('id').eq('department_id', department_id);
+    const ids = (deptAssets || []).map((a) => a.id);
+    if (ids.length === 0) return res.json({ requests: [] });
+    query = query.in('asset_id', ids);
+  }
+
   if (status) query = query.eq('status', status);
   if (asset_id) query = query.eq('asset_id', asset_id);
+
   const { data, error } = await query;
   if (error) return res.status(400).json({ error: error.message });
   res.json({ requests: data });
